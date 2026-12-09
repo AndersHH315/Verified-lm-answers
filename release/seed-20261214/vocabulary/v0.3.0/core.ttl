@@ -1,0 +1,151 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# SRSA model module `core`: product structure.
+# Version 0.3.0, release candidate (not tagged); previous version 0.2.0 (tag v0.2.0). The namespace IRI is not yet registered (Gate 0, Q1).
+# No reasoning is assumed (scope P1): every instance carries its asserted type,
+# and no consumer may rely on inferred classes, inverses or transitivity.
+
+@prefix core:    <https://w3id.org/sifra/model/core#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://w3id.org/sifra/model/core>
+    a owl:Ontology ;
+    owl:versionIRI <https://w3id.org/sifra/model/core/0.3.0> ;
+    owl:priorVersion <https://w3id.org/sifra/model/core/0.2.0> ;
+    owl:versionInfo "0.3.0" ;
+    dcterms:title "SRSA model module: core (product structure)"@en ;
+    dcterms:description "Product type, variant, batch and item, and their part-whole structure. Component is a role expressed by core:hasPart, not a class (Gate 0, Q3)."@en ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> .
+
+# ---------------------------------------------------------------- classes
+
+core:ProductType
+    a owl:Class ;
+    rdfs:label "product type"@en ;
+    rdfs:comment "A product as designed and offered: the model level. Identified by a GTIN where one exists."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:ProductVariant
+    a owl:Class ;
+    rdfs:label "product variant"@en ;
+    rdfs:comment "A distinguishable variant of exactly one product type that shares its type identity. Identified by GTIN plus consumer product variant where one exists."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:Batch
+    a owl:Class ;
+    rdfs:label "batch"@en ;
+    rdfs:comment "A quantity of one product type or variant produced under the same conditions and identified as a lot."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:Item
+    a owl:Class ;
+    rdfs:label "item"@en ;
+    rdfs:comment "One physical, individually identifiable instance of a product type or variant."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+# The four classes are pairwise disjoint. Stated here for documentation;
+# enforced by the shape shp:CoreClassesDisjoint, not by a reasoner.
+[] a owl:AllDisjointClasses ;
+    owl:members ( core:ProductType core:ProductVariant core:Batch core:Item ) .
+
+# ---------------------------------------------------------------- properties
+
+core:variantOf
+    a owl:ObjectProperty ;
+    rdfs:label "variant of"@en ;
+    rdfs:comment "Relates a product variant to the one product type it is a variant of. Exactly one per variant. Added at Gate 0 (Q4)."@en ;
+    rdfs:domain core:ProductVariant ;
+    rdfs:range core:ProductType ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:instanceOf
+    a owl:ObjectProperty ;
+    rdfs:label "instance of"@en ;
+    rdfs:comment "Relates a batch or an item to the most specific product level known for it: a product variant or a product type. Exactly one."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:ofBatch
+    a owl:ObjectProperty ;
+    rdfs:label "of batch"@en ;
+    rdfs:comment "Relates an item to the batch it was produced in. At most one."@en ;
+    rdfs:domain core:Item ;
+    rdfs:range core:Batch ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:hasPart
+    a owl:ObjectProperty ;
+    rdfs:label "has part"@en ;
+    rdfs:comment "Relates a whole to a direct part, at the same level on both sides: product type to product type (design structure) or item to item (as-built structure). Not transitive: deeper parts are found with the SPARQL property path core:hasPart+. Being a component is the role of being the object of this property."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:name
+    a owl:DatatypeProperty ;
+    rdfs:label "name"@en ;
+    rdfs:comment "A human-readable name, as a language-tagged string."@en ;
+    rdfs:range rdf:langString ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+# ---------------------------------------------------------------- added in 0.3.0 (PACKET_P2-16; docs/MODEL_0.3.0_DESIGN.md)
+
+# Validity (design note §3). The value is a dcterms:PeriodOfTime with dcat:startDate and/or
+# dcat:endDate (DCAT 3 §6.15, read 2026-11-18): both reused, only the relating property is minted.
+
+core:validity
+    a owl:ObjectProperty ;
+    rdfs:label "validity"@en ;
+    rdfs:comment "The period during which the statements about this node are valid: a dcterms:PeriodOfTime with dcat:startDate, dcat:endDate or both. An open interval has only one of them. The bounds are xsd:date values without a time zone, read in UTC (the author's answer to Q-C, 2026-11-18). A date bound denotes the whole day: the end date D means up to, but not including, the start of D+1, so the end day is included. If dateTime bounds are ever allowed, they must carry a time zone. Validity is a fact about the content, not a version: a change is a new set that supersedes the old one (prov:wasRevisionOf). At most one per node. Added in 0.3.0."@en ;
+    rdfs:range <http://purl.org/dc/terms/PeriodOfTime> ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+# Configuration applicability (design note §4.1).
+
+core:ConfigurationApplicability
+    a owl:Class ;
+    rdfs:label "configuration applicability"@en ;
+    rdfs:comment "The configuration item, or baseline, and the revision that a node's statements apply to: exactly one core:configurationItem, and at most one of core:revision and core:fromRevision. With neither, the statements apply to every revision. Revision order belongs to the source: SIFRA does not order revision strings. Added in 0.3.0."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:appliesTo
+    a owl:ObjectProperty ;
+    rdfs:label "applies to"@en ;
+    rdfs:comment "Relates a node to the configuration applicability of its statements. At most one per node. Added in 0.3.0."@en ;
+    rdfs:range core:ConfigurationApplicability ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:configurationItem
+    a owl:ObjectProperty ;
+    rdfs:label "configuration item"@en ;
+    rdfs:comment "The IRI of the configuration item or baseline, for example an item in a product lifecycle system. It may be a core:ProductType, but need not be. Exactly one. Added in 0.3.0."@en ;
+    rdfs:domain core:ConfigurationApplicability ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:revision
+    a owl:DatatypeProperty ;
+    rdfs:label "revision"@en ;
+    rdfs:comment "The one revision of the configuration item that the statements apply to, as the source writes it. Added in 0.3.0."@en ;
+    rdfs:domain core:ConfigurationApplicability ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+core:fromRevision
+    a owl:DatatypeProperty ;
+    rdfs:label "from revision"@en ;
+    rdfs:comment "The first revision of the configuration item that the statements apply to; they apply to later revisions too, in the source's revision order. Added in 0.3.0."@en ;
+    rdfs:domain core:ConfigurationApplicability ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .
+
+# The producing company (design note §4.2). The company is a prov:Organization node in the
+# payload: data the connector asserts, disclosed to every reader of the set. It is never the
+# connector's own (opaque, gateway-attested) organisation.
+
+core:producedBy
+    a owl:ObjectProperty ;
+    rdfs:label "produced by"@en ;
+    rdfs:comment "Relates a product type, variant, batch or item to the company that produces it, a prov:Organization named with core:name or identified with sid:lei or sid:gln. Disclosure: every reader of the set sees the company and its identifiers. Added in 0.3.0."@en ;
+    rdfs:range <http://www.w3.org/ns/prov#Organization> ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/core> .

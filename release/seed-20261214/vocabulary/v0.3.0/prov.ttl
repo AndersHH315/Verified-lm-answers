@@ -1,0 +1,309 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# SRSA model module `prov` (prefix sprov:): the assertion-set profile of PROV-O.
+# Version 0.3.0, release candidate (not tagged); previous version 0.2.0 (tag v0.2.0). The namespace IRI is not yet registered (Gate 0, Q1).
+#
+# PROV-O (W3C Recommendation 2013-04-30) is referenced by IRI, never copied or imported.
+#
+# Profile summary (scope §3; Gate 0 Q16 option 1; plan v2 AD1, AD7; D15-D17):
+# - An assertion set is one named graph whose name is the set's IRI, assigned by the
+#   store in its reserved namespace. The graph holds the data and its own description.
+# - A statement is gateway-attested if and only if its subject is the set IRI or
+#   another IRI in the store's reserved namespace. Connector-asserted statements have
+#   non-reserved subjects (connector-supplied IRIs or blank nodes).
+# - Connector, gateway, organisation and approver IRIs are opaque IRIs assigned by the
+#   gateway. prov:actedOnBehalfOf is written with the opaque organisation IRI. The
+#   registry that maps them to real organisations is outside the model and not readable
+#   through the read path (SECURITY_MODEL §9, "Provenance discloses its source").
+# - Every set has exactly one gateway-attested kind (sprov:setKind) and declares the
+#   vocabulary version IRIs it conforms to (dcterms:conformsTo on the set).
+# - A derived set's source activity lists in prov:used its input sets, the vocabulary and
+#   bridge versions used (or built-in module versions), and the rule set. A declassification is gateway-attested with
+#   the rule IRI, the rule version and the approver.
+# - The reserved namespace is a deployment parameter. Nothing in this file names it.
+
+@prefix sprov:   <https://w3id.org/sifra/model/prov#> .
+@prefix prov:    <http://www.w3.org/ns/prov#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix rdf:     <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+<https://w3id.org/sifra/model/prov>
+    a owl:Ontology ;
+    owl:versionIRI <https://w3id.org/sifra/model/prov/0.3.0> ;
+    owl:priorVersion <https://w3id.org/sifra/model/prov/0.2.0> ;
+    owl:versionInfo "0.3.0" ;
+    dcterms:title "SRSA model module: prov (assertion-set profile of PROV-O)"@en ;
+    dcterms:description "Classes and properties that profile PROV-O for assertion sets: the set and its kind, the ingestion, the connector and gateway agents, the source activity, derivation and declassification recording, and the payload and content hashes."@en ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> .
+
+# ---------------------------------------------------------------- classes
+
+sprov:AssertionSet
+    a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "assertion set"@en ;
+    rdfs:comment "One accepted submission: a named graph whose name is this IRI, holding domain data and its own provenance. Immutable once written; a change is a new set that is prov:wasRevisionOf this one. Deliberately not a subclass of prov:Bundle, because the graph holds domain data as well as provenance."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:Ingestion
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "ingestion"@en ;
+    rdfs:comment "The gateway activity that accepted an assertion set."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:Connector
+    a owl:Class ;
+    rdfs:subClassOf prov:SoftwareAgent ;
+    rdfs:label "connector"@en ;
+    rdfs:comment "The authenticated software agent that submitted an assertion set. Its IRI is opaque and assigned by the gateway."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:Gateway
+    a owl:Class ;
+    rdfs:subClassOf prov:SoftwareAgent ;
+    rdfs:label "gateway"@en ;
+    rdfs:comment "The ingestion service that accepted an assertion set. Its IRI is opaque and assigned by the store."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:SourceActivity
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "source activity"@en ;
+    rdfs:comment "The connector-side activity that produced the payload: extraction, transformation, fusion or derivation. Connector-asserted; never in the store's reserved namespace. At most one per set; required for derived sets."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:SetKind
+    a owl:Class ;
+    rdfs:label "set kind"@en ;
+    rdfs:comment "The kind of an assertion set. A closed value set of exactly seven individuals: sprov:Vocabulary, sprov:Bridge, sprov:Correspondence, sprov:Data and sprov:Derived (plan v2 AD1; D15), and since 0.3.0 sprov:Proposal (plan addendum A3, decided 2026-11-17) and sprov:Review (PACKET_P2-16, Q-A). Widened in 0.3.0 from five values (Q-B: a minor change; see the CHANGELOG migration note). A reader that meets a kind it does not know treats the set as not curated."@en ;
+    owl:oneOf ( sprov:Vocabulary sprov:Bridge sprov:Correspondence sprov:Data sprov:Derived sprov:Proposal sprov:Review ) ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:VocabularyVersion
+    a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "vocabulary version"@en ;
+    rdfs:comment "A version IRI of a vocabulary or of a bridge, as held by a vocabulary or bridge set, or the version IRI of one of the SRSA built-in modules core, id and prov (never sec, which is not a vocabulary for assertion sets). Typed where a set's source activity lists it in prov:used. Widened in 0.2.0 (AUDIT_P1-04 R-F1-2): in 0.1.0 the built-in module versions were outside the definition."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:RuleSet
+    a owl:Class ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:label "rule set"@en ;
+    rdfs:comment "The rules a derivation applied, identified by an IRI and a version (dcat:version). Listed in prov:used of a derived set's source activity."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:Declassification
+    a owl:Class ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:label "declassification"@en ;
+    rdfs:comment "Gateway-attested. The application of a named, reviewed declassification rule that gave a derived set a label below the derived-label floor (plan v2 AD7 (e)). Records the rule IRI (prov:used), the rule version and the approver."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+# ---------------------------------------------------------------- set kinds (closed value set)
+
+sprov:Vocabulary
+    a sprov:SetKind ;
+    rdfs:label "vocabulary"@en ;
+    rdfs:comment "One ontology version (TBox) and its shapes. Immutable per version IRI."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:Bridge
+    a sprov:SetKind ;
+    rdfs:label "bridge"@en ;
+    rdfs:comment "Bridge axioms between named vocabulary versions. Additive only. Immutable per version IRI."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:Correspondence
+    a sprov:SetKind ;
+    rdfs:label "correspondence"@en ;
+    rdfs:comment "Instance links between entities from different sources, by custom properties or sid:sameEntityAs, never owl:sameAs. Superseded, never edited."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:Data
+    a sprov:SetKind ;
+    rdfs:label "data"@en ;
+    rdfs:comment "Source assertions from a connector."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:Derived
+    a sprov:SetKind ;
+    rdfs:label "derived"@en ;
+    rdfs:comment "Results materialised outside the store from other sets and submitted by a derivation connector."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+# ---------------------------------------------------------------- properties
+
+sprov:setKind
+    a owl:ObjectProperty ;
+    rdfs:label "set kind"@en ;
+    rdfs:comment "Gateway-attested. The kind of the assertion set. Exactly one. Never taken from the payload."@en ;
+    rdfs:domain sprov:AssertionSet ;
+    rdfs:range sprov:SetKind ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:payloadHash
+    a owl:DatatypeProperty ;
+    rdfs:label "payload hash"@en ;
+    rdfs:comment "Gateway-attested only. The hash of the payload, written \"{algorithm}:{lowercase hex}\". Only sha256 is defined in 0.1 (Gate 0, Q15). Stated only on an assertion set. What is hashed (the canonical RDF form) is fixed by the gateway, not by the model."@en ;
+    rdfs:domain sprov:AssertionSet ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:contentHash
+    a owl:DatatypeProperty ;
+    rdfs:label "content hash"@en ;
+    rdfs:comment "Connector-asserted only. The hash of a source artefact, plan or rule set, written like sprov:payloadHash. Never stated on an assertion set."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:declassification
+    a owl:ObjectProperty ;
+    rdfs:label "declassification"@en ;
+    rdfs:comment "Gateway-attested. Relates a derived assertion set to the declassification applied to it. At most one."@en ;
+    rdfs:domain sprov:AssertionSet ;
+    rdfs:range sprov:Declassification ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:ruleVersion
+    a owl:DatatypeProperty ;
+    rdfs:label "rule version"@en ;
+    rdfs:comment "Gateway-attested. The version of the declassification rule applied. Exactly one per declassification."@en ;
+    rdfs:domain sprov:Declassification ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:approver
+    a owl:ObjectProperty ;
+    rdfs:label "approver"@en ;
+    rdfs:comment "Gateway-attested. The opaque agent IRI of the person or role that approved the declassification rule (Q16). Exactly one per declassification."@en ;
+    rdfs:domain sprov:Declassification ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+# ---------------------------------------------------------------- added in 0.3.0 (PACKET_P2-16; docs/MODEL_0.3.0_DESIGN.md §5)
+
+# Set kinds (O-4c, O-4b)
+
+sprov:Proposal
+    a sprov:SetKind ;
+    rdfs:label "proposal"@en ;
+    rdfs:comment "Statements proposed by an automated agent and not yet curated (plan addendum A3, O-4; decided 2026-11-17). Kept apart from curated sets: evidence category agent-proposed, no vocabulary, shapes or imports, no derivation inputs. A proposal becomes curated only as a new set submitted by a curator connector. Added in 0.3.0."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:Review
+    a sprov:SetKind ;
+    rdfs:label "review"@en ;
+    rdfs:comment "A recorded decision about another assertion set: sprov:reviewOf, sprov:decision, sprov:rationale and sprov:reviewer, all gateway-attested. The reviewed set is never changed; a later decision is a new review that supersedes this one. Disclosure: every reader of the review learns that the reviewed set exists. Added in 0.3.0 (Q-A)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+# Evidence category (O-4a)
+
+sprov:EvidenceCategoryScheme
+    a skos:ConceptScheme ;
+    rdfs:label "evidence categories"@en ;
+    rdfs:comment "How the statements of an assertion set were obtained, one category per set. Added in 0.3.0."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:category-source-stated
+    a skos:Concept ;
+    skos:inScheme sprov:EvidenceCategoryScheme ;
+    skos:prefLabel "source-stated"@en ;
+    rdfs:comment "Stated in a source document."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:category-measured
+    a skos:Concept ;
+    skos:inScheme sprov:EvidenceCategoryScheme ;
+    skos:prefLabel "measured"@en ;
+    rdfs:comment "Measured or observed."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:category-rule-derived
+    a skos:Concept ;
+    skos:inScheme sprov:EvidenceCategoryScheme ;
+    skos:prefLabel "rule-derived"@en ;
+    rdfs:comment "Computed by rules from other assertion sets."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:category-expert-confirmed
+    a skos:Concept ;
+    skos:inScheme sprov:EvidenceCategoryScheme ;
+    skos:prefLabel "expert-confirmed"@en ;
+    rdfs:comment "Confirmed by a named expert."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:category-agent-proposed
+    a skos:Concept ;
+    skos:inScheme sprov:EvidenceCategoryScheme ;
+    skos:prefLabel "agent-proposed"@en ;
+    rdfs:comment "Proposed by an automated agent, not yet curated. Only proposal sets carry it."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:evidenceCategory
+    a owl:ObjectProperty ;
+    rdfs:label "evidence category"@en ;
+    rdfs:comment "Gateway-attested. The evidence category of the assertion set, a concept of sprov:EvidenceCategoryScheme, requested by the connector and attested after the gateway checks it against the connector's registration. It records that this registered connector declared this category and was allowed to; the gateway cannot check that a value was really measured. Exactly one on a set of kind data, derived, correspondence, proposal or review that declares prov 0.3.0; none on vocabulary and bridge sets. Added in 0.3.0."@en ;
+    rdfs:domain sprov:AssertionSet ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+# Review decisions (O-4b)
+
+sprov:DecisionScheme
+    a skos:ConceptScheme ;
+    rdfs:label "review decisions"@en ;
+    rdfs:comment "The decisions a review set records about the set it reviews. Added in 0.3.0."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:decision-accepted
+    a skos:Concept ;
+    skos:inScheme sprov:DecisionScheme ;
+    skos:prefLabel "accepted"@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:decision-rejected
+    a skos:Concept ;
+    skos:inScheme sprov:DecisionScheme ;
+    skos:prefLabel "rejected"@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:decision-disputed
+    a skos:Concept ;
+    skos:inScheme sprov:DecisionScheme ;
+    skos:prefLabel "disputed"@en ;
+    rdfs:comment "A recorded dispute. It never changes the reviewed set."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:reviewOf
+    a owl:ObjectProperty ;
+    rdfs:label "review of"@en ;
+    rdfs:comment "Gateway-attested. The assertion set a review set decides about, from an envelope field the gateway checks for visibility. Exactly one, on a review set only. Disclosure: every reader of the review set learns that the reviewed set exists; the contract minor gives the review a label floor at least as restrictive as its target's, or refuses it. Added in 0.3.0."@en ;
+    rdfs:domain sprov:AssertionSet ;
+    rdfs:range sprov:AssertionSet ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:decision
+    a owl:ObjectProperty ;
+    rdfs:label "decision"@en ;
+    rdfs:comment "Gateway-attested. The decision a review set records, a concept of sprov:DecisionScheme. Exactly one, on a review set only. Added in 0.3.0."@en ;
+    rdfs:domain sprov:AssertionSet ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:rationale
+    a owl:DatatypeProperty ;
+    rdfs:label "rationale"@en ;
+    rdfs:comment "Gateway-attested as submitted: the reviewer's reason for the decision, a language-tagged string. The gateway attests that the reviewer gave this text, not that it is true. Exactly one, on a review set only. Added in 0.3.0."@en ;
+    rdfs:domain sprov:AssertionSet ;
+    rdfs:range rdf:langString ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .
+
+sprov:reviewer
+    a owl:ObjectProperty ;
+    rdfs:label "reviewer"@en ;
+    rdfs:comment "Gateway-attested. The opaque agent IRI of the person or role that made the decision, from the gateway's registry (as sprov:approver, Q16 option 1). Exactly one, on a review set only. Added in 0.3.0."@en ;
+    rdfs:domain sprov:AssertionSet ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/prov> .

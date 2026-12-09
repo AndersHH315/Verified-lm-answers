@@ -1,0 +1,222 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# SYNTHETIC DEMONSTRATION extension vocabulary demo-steel 0.1.0 (packet P2-07): terms for steel
+# production data that core, id and env 0.2.0 lack, for the ERP-like second source (P2-08).
+# It is NOT a SIFRA profile and NOT part of a model release: a curator connector submits it as a
+# vocabulary set (example 16 holds this file and demo-steel.shapes.ttl). Its namespace is a
+# demonstration namespace, never under https://w3id.org/sifra/ (DECISIONS 2026-11-13, Q-3).
+#
+# Modelling choices (REPORT_P2-07):
+# - A heat is a core:Batch. The heat-level terms below are stated on the batch IRI, which a
+#   more restrictive set may name without restating its type (Q-M1).
+# - Every measured value is an env:Quantity (env 0.2.0: exactly one env:amount, one QUDT
+#   env:unit), so a set that uses these terms also declares env 0.2.0 (shp:ProfileTermsDeclared).
+#   Units are QUDT 3.5.3 unit IRIs, referenced and never copied (docs/REUSE.md).
+# - Emissions per heat are a dst:CarbonFootprint, not an env:Declaration: the source's rows
+#   state a greenhouse-gas inventory methodology, and env 0.2.0 allows only EN 15804 as a
+#   declaration's reference standard.
+
+@prefix dst:     <https://example.org/vocab/demo-steel#> .
+@prefix core:    <https://w3id.org/sifra/model/core#> .
+@prefix env:     <https://w3id.org/sifra/model/env#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix skos:    <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://example.org/vocab/demo-steel> a owl:Ontology ;
+    owl:versionIRI <https://example.org/vocab/demo-steel/0.1.0> ;
+    owl:versionInfo "0.1.0" ;
+    rdfs:label "demo-steel: synthetic demonstration extension for steel production data"@en ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> .
+
+# ---------------------------------------------------------------- classes
+
+dst:TensileTest a owl:Class ;
+    rdfs:label "tensile test"@en ;
+    rdfs:comment "One tensile test of a heat: tensile and yield strength, elongation at break, the test standard and the test temperature."@en ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:CarbonFootprint a owl:Class ;
+    rdfs:label "carbon footprint of a heat"@en ;
+    rdfs:comment "The greenhouse-gas emissions of one heat, in CO2-equivalent mass per reference mass of steel, as the producer's own inventory states them: methodology, system boundary, reference year and verifier. It is not an environmental product declaration (env:Declaration)."@en ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+# ---------------------------------------------------------------- heat (core:Batch): process
+
+dst:castDate a owl:DatatypeProperty ;
+    rdfs:label "cast date"@en ;
+    rdfs:comment "The date on which the heat was cast (xsd:date). At most one."@en ;
+    rdfs:range xsd:date ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:productionLine a owl:DatatypeProperty ;
+    rdfs:label "production line"@en ;
+    rdfs:comment "The producer's code of the line that made the heat. At most one."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:furnaceTemperature a owl:ObjectProperty ;
+    rdfs:label "furnace temperature"@en ;
+    rdfs:comment "The furnace temperature of the heat, an env:Quantity in degrees Celsius (unit:DEG_C). At most one."@en ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:tappingTemperature a owl:ObjectProperty ;
+    rdfs:label "tapping temperature"@en ;
+    rdfs:comment "The tapping temperature of the heat, an env:Quantity in degrees Celsius (unit:DEG_C). At most one."@en ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+# ---------------------------------------------------------------- heat: input and chemistry
+
+dst:scrapShare a owl:ObjectProperty ;
+    rdfs:label "scrap share"@en ;
+    rdfs:comment "The share of scrap in the heat's metallic input, an env:Quantity in percent (unit:PERCENT), 0 to 100. At most one."@en ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:recycledContent a owl:ObjectProperty ;
+    rdfs:label "recycled content"@en ;
+    rdfs:comment "The post-consumer recycled content of the heat, an env:Quantity in percent (unit:PERCENT), 0 to 100. At most one."@en ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:carbonContent a owl:ObjectProperty ;
+    rdfs:label "carbon content"@en ;
+    rdfs:comment "The mass fraction of carbon (C) in the heat, an env:Quantity in percent (unit:PERCENT). At most one."@en ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:manganeseContent a owl:ObjectProperty ;
+    rdfs:label "manganese content"@en ;
+    rdfs:comment "The mass fraction of manganese (Mn) in the heat, an env:Quantity in percent (unit:PERCENT). At most one."@en ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:siliconContent a owl:ObjectProperty ;
+    rdfs:label "silicon content"@en ;
+    rdfs:comment "The mass fraction of silicon (Si) in the heat, an env:Quantity in percent (unit:PERCENT). At most one."@en ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:phosphorusContent a owl:ObjectProperty ;
+    rdfs:label "phosphorus content"@en ;
+    rdfs:comment "The mass fraction of phosphorus (P) in the heat, an env:Quantity in percent (unit:PERCENT). Optional; at most one."@en ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:sulfurContent a owl:ObjectProperty ;
+    rdfs:label "sulfur content"@en ;
+    rdfs:comment "The mass fraction of sulfur (S) in the heat, an env:Quantity in percent (unit:PERCENT). Optional; at most one."@en ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+# ---------------------------------------------------------------- heat: mechanical test
+
+dst:tensileTest a owl:ObjectProperty ;
+    rdfs:label "tensile test"@en ;
+    rdfs:comment "The tensile test of the heat. At most one."@en ;
+    rdfs:range dst:TensileTest ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:tensileStrength a owl:ObjectProperty ;
+    rdfs:label "tensile strength"@en ;
+    rdfs:comment "Tensile strength, an env:Quantity in megapascal (unit:MegaPA), above 0. Exactly one per test."@en ;
+    rdfs:domain dst:TensileTest ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:yieldStrength a owl:ObjectProperty ;
+    rdfs:label "yield strength"@en ;
+    rdfs:comment "Yield strength, an env:Quantity in megapascal (unit:MegaPA), above 0. Exactly one per test."@en ;
+    rdfs:domain dst:TensileTest ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:elongationAtBreak a owl:ObjectProperty ;
+    rdfs:label "elongation at break"@en ;
+    rdfs:comment "Elongation at break (A), an env:Quantity in percent (unit:PERCENT), 0 to 100. Exactly one per test."@en ;
+    rdfs:domain dst:TensileTest ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:testStandard a owl:DatatypeProperty ;
+    rdfs:label "test standard"@en ;
+    rdfs:comment "The designation of the standard the test followed, as a string (for example a tensile-testing standard and its year). Exactly one per test. The standard itself was not read; only its designation is carried."@en ;
+    rdfs:domain dst:TensileTest ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:testTemperature a owl:ObjectProperty ;
+    rdfs:label "test temperature"@en ;
+    rdfs:comment "The temperature at which the test ran, an env:Quantity in degrees Celsius (unit:DEG_C). At most one."@en ;
+    rdfs:domain dst:TensileTest ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+# ---------------------------------------------------------------- carbon footprint per heat
+
+dst:footprintOf a owl:ObjectProperty ;
+    rdfs:label "footprint of"@en ;
+    rdfs:comment "The heat (a batch IRI) the footprint covers. Exactly one. The batch may be described, and typed, in another set (Q-M1)."@en ;
+    rdfs:domain dst:CarbonFootprint ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:ghgEmissions a owl:ObjectProperty ;
+    rdfs:label "greenhouse-gas emissions"@en ;
+    rdfs:comment "The emissions in CO2-equivalent mass per reference mass, an env:Quantity in tonnes or kilograms (unit:TONNE or unit:KiloGM, which QUDT 3.5.3 gives the quantity kind CO2Equivalent). Exactly one."@en ;
+    rdfs:domain dst:CarbonFootprint ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:referenceMass a owl:ObjectProperty ;
+    rdfs:label "reference mass"@en ;
+    rdfs:comment "The mass of steel the emissions refer to, an env:Quantity in tonnes or kilograms (unit:TONNE or unit:KiloGM). Exactly one."@en ;
+    rdfs:domain dst:CarbonFootprint ;
+    rdfs:range env:Quantity ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:methodology a owl:DatatypeProperty ;
+    rdfs:label "methodology"@en ;
+    rdfs:comment "The designation of the accounting methodology the producer states, as a string. Exactly one. The methodology itself was not read; only its designation is carried."@en ;
+    rdfs:domain dst:CarbonFootprint ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:systemBoundary a owl:ObjectProperty ;
+    rdfs:label "system boundary"@en ;
+    rdfs:comment "The system boundary, a concept of dst:SystemBoundaryScheme. Exactly one."@en ;
+    rdfs:domain dst:CarbonFootprint ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:referenceYear a owl:DatatypeProperty ;
+    rdfs:label "reference year"@en ;
+    rdfs:comment "The year the footprint refers to (xsd:gYear). Exactly one."@en ;
+    rdfs:domain dst:CarbonFootprint ;
+    rdfs:range xsd:gYear ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:verifier a owl:DatatypeProperty ;
+    rdfs:label "verifier"@en ;
+    rdfs:comment "The name of the third party that verified the footprint, as a string. Optional; at most one."@en ;
+    rdfs:domain dst:CarbonFootprint ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+# ---------------------------------------------------------------- system boundaries
+
+dst:SystemBoundaryScheme a skos:ConceptScheme ;
+    skos:prefLabel "system boundaries of a heat's carbon footprint"@en ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:boundary-cradle-to-gate a skos:Concept ;
+    skos:inScheme dst:SystemBoundaryScheme ;
+    skos:prefLabel "cradle to gate"@en ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .
+
+dst:boundary-gate-to-gate a skos:Concept ;
+    skos:inScheme dst:SystemBoundaryScheme ;
+    skos:prefLabel "gate to gate"@en ;
+    rdfs:isDefinedBy <https://example.org/vocab/demo-steel> .

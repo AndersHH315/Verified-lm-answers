@@ -1,0 +1,325 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# SRSA model modules 0.3.0 (release candidate): shapes for module `core` (product structure).
+#
+# Open shapes (P5): foreign properties are allowed on product nodes (Q14).
+# No reasoning (P1): every subject of a core property must carry its asserted core type.
+# References across assertion sets: the object of core:variantOf, core:instanceOf,
+# core:ofBatch or core:hasPart may be described in another set, so it is not required to be
+# typed here. If it IS typed in the same graph with an incompatible core class, the data is
+# rejected.
+
+@prefix shp:  <https://w3id.org/sifra/model/shapes#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix core: <https://w3id.org/sifra/model/core#> .
+@prefix sid:  <https://w3id.org/sifra/model/id#> .
+@prefix sprov: <https://w3id.org/sifra/model/prov#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+
+# ---------------------------------------------------------------- disjointness
+
+shp:CoreClassesDisjoint
+    a sh:NodeShape ;
+    rdfs:comment "ProductType, ProductVariant, Batch and Item are pairwise disjoint."@en ;
+    sh:targetClass core:ProductType, core:ProductVariant, core:Batch, core:Item ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "A node has two core product classes: {?value} and another." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+              $this a ?value, ?other .
+              VALUES ?value { core:ProductType core:ProductVariant core:Batch core:Item }
+              VALUES ?other { core:ProductType core:ProductVariant core:Batch core:Item }
+              FILTER(?value != ?other)
+            }
+        """ ;
+    ] .
+
+# ---------------------------------------------------------------- asserted types of subjects (P1)
+
+shp:VariantOfSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf core:variantOf ;
+    sh:class core:ProductVariant ;
+    sh:message "The subject of core:variantOf must be asserted as core:ProductVariant." .
+
+shp:InstanceOfSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf core:instanceOf ;
+    sh:or ( [ sh:class core:Batch ] [ sh:class core:Item ] ) ;
+    sh:message "The subject of core:instanceOf must be asserted as core:Batch or core:Item." .
+
+shp:OfBatchSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf core:ofBatch ;
+    sh:class core:Item ;
+    sh:message "The subject of core:ofBatch must be asserted as core:Item." .
+
+shp:HasPartSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf core:hasPart ;
+    sh:or ( [ sh:class core:ProductType ] [ sh:class core:Item ] ) ;
+    sh:message "The subject of core:hasPart must be asserted as core:ProductType or core:Item." .
+
+shp:HasPartNotSelf
+    a sh:NodeShape ;
+    sh:targetSubjectsOf core:hasPart ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "A node cannot be its own direct part." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """ SELECT $this ?value WHERE { $this core:hasPart $this . BIND($this AS ?value) } """ ;
+    ] .
+
+shp:NameShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf core:name ;
+    sh:property shp:Name-langString .
+
+shp:Name-langString
+    a sh:PropertyShape ;
+    sh:path core:name ;
+    sh:datatype rdf:langString ;
+    sh:message "core:name must be a language-tagged string." .
+
+# ---------------------------------------------------------------- per class
+
+shp:ProductTypeShape
+    a sh:NodeShape ;
+    sh:targetClass core:ProductType ;
+    sh:property shp:ProductType-hasPart .
+
+shp:ProductType-hasPart
+    a sh:PropertyShape ;
+    sh:path core:hasPart ;
+    sh:nodeKind sh:IRI ;
+    sh:not [ sh:or ( [ sh:class core:ProductVariant ] [ sh:class core:Batch ] [ sh:class core:Item ] ) ] ;
+    sh:message "A product type's direct part must be an IRI and, if typed here, a product type (design structure)." .
+
+shp:ProductVariantShape
+    a sh:NodeShape ;
+    sh:targetClass core:ProductVariant ;
+    sh:property shp:ProductVariant-variantOf .
+
+shp:ProductVariant-variantOf
+    a sh:PropertyShape ;
+    sh:path core:variantOf ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:not [ sh:or ( [ sh:class core:ProductVariant ] [ sh:class core:Batch ] [ sh:class core:Item ] ) ] ;
+    sh:message "A product variant is a variant of exactly one product type (an IRI; if typed here, a product type)." .
+
+shp:BatchShape
+    a sh:NodeShape ;
+    sh:targetClass core:Batch ;
+    sh:property shp:Batch-instanceOf .
+
+shp:Batch-instanceOf
+    a sh:PropertyShape ;
+    sh:path core:instanceOf ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:not [ sh:or ( [ sh:class core:Batch ] [ sh:class core:Item ] ) ] ;
+    sh:message "A batch is an instance of exactly one product type or variant (an IRI; if typed here, a type or variant)." .
+
+shp:ItemShape
+    a sh:NodeShape ;
+    sh:targetClass core:Item ;
+    sh:property shp:Item-instanceOf, shp:Item-ofBatch, shp:Item-hasPart .
+
+shp:Item-instanceOf
+    a sh:PropertyShape ;
+    sh:path core:instanceOf ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:not [ sh:or ( [ sh:class core:Batch ] [ sh:class core:Item ] ) ] ;
+    sh:message "An item is an instance of exactly one product type or variant (an IRI; if typed here, a type or variant)." .
+
+shp:Item-ofBatch
+    a sh:PropertyShape ;
+    sh:path core:ofBatch ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:not [ sh:or ( [ sh:class core:ProductType ] [ sh:class core:ProductVariant ] [ sh:class core:Item ] ) ] ;
+    sh:message "An item is of at most one batch (an IRI; if typed here, a batch)." .
+
+shp:Item-hasPart
+    a sh:PropertyShape ;
+    sh:path core:hasPart ;
+    sh:nodeKind sh:IRI ;
+    sh:not [ sh:or ( [ sh:class core:ProductType ] [ sh:class core:ProductVariant ] [ sh:class core:Batch ] ) ] ;
+    sh:message "An item's direct part must be an IRI and, if typed here, an item (as-built structure)." .
+
+# ================================================================ added in 0.3.0 (PACKET_P2-16; docs/MODEL_0.3.0_DESIGN.md)
+# Every term below is optional: data that does not use it is unaffected (design note §7).
+
+# ---------------------------------------------------------------- observation time (§2)
+# shp:ObservationTime is in shapes/prov.shapes.ttl (assertion-set bundle) since AUDIT_P2-16 R1: it constrains
+# prov:generatedAtTime, which 0.2.0 data may already use on domain nodes, so it applies only to a set that
+# declares prov 0.3.0, and only the assertion-set bundle can see that declaration.
+
+# ---------------------------------------------------------------- validity and reference period (§3)
+# Q-C, the author's answer (2026-11-18, relayed by srsa-lead): xsd:date only, end day included.
+# - A date bound denotes the whole day. The end date D means "up to, but not including, the start
+#   of D+1", which is how a later exclusive dateTime end would work.
+# - Date bounds are read in UTC, so they carry no time zone. If dateTime bounds are ever allowed,
+#   they must carry a time zone.
+# - shp:PeriodDateBounds is the one shape that holds the datatype rule, for core:validity's period
+#   and for any period a profile's shapes send to shp:PeriodShape with sh:node, so a later widening
+#   changes one place. The negative test validity-datetime-bound-qc pins the limit, so a widening
+#   flips it deliberately. dcterms:temporal stays open (Q14). Release 0.3.0 ships env 0.2.0, which
+#   does not use shp:PeriodShape; the deferred env 0.3.0 candidate (git ref rc/env-0.3.0) checks a
+#   declaration's reference period with it (PACKET_MODEL-030).
+# The period-node structure (dcat:startDate, dcat:endDate) needs no new property or node shape for
+# times: DCAT 3 already allows xsd:dateTime there.
+
+shp:ValidityShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf core:validity ;
+    sh:property shp:Validity-value .
+
+shp:Validity-value
+    a sh:PropertyShape ;
+    sh:path core:validity ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class dcterms:PeriodOfTime ;
+    sh:message "A node has at most one core:validity, a dcterms:PeriodOfTime node." .
+
+shp:PeriodShape
+    a sh:NodeShape ;
+    rdfs:comment "A validity period (core:validity), and any period a profile's shapes send here with sh:node, has a start, an end or both (DCAT 3 §6.15: the interval can be open), at most one of each, the start not after the end, and date bounds (shp:PeriodDateBounds). dcterms:temporal stays open unless a profile's shapes constrain it (Q14)."@en ;
+    sh:targetObjectsOf core:validity ;
+    sh:or ( [ sh:path dcat:startDate ; sh:minCount 1 ] [ sh:path dcat:endDate ; sh:minCount 1 ] ) ;
+    sh:node shp:PeriodDateBounds ;
+    sh:message "A period needs dcat:startDate, dcat:endDate or both." ;
+    sh:property shp:Period-startDate, shp:Period-endDate, shp:Period-order .
+
+shp:PeriodDateBounds
+    a sh:NodeShape ;
+    rdfs:comment "Q-C (the author, 2026-11-18): every bound of a validity period or a reference period is an xsd:date without a time zone, read in UTC; the end date is the last day included. The single place that holds this datatype rule. It targets the core:validity periods directly, and shp:PeriodShape reaches it with sh:node, so a period a profile's shapes send to shp:PeriodShape meets it too."@en ;
+    sh:targetObjectsOf core:validity ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Period bound {?value} must be an xsd:date without a time zone (Q-C, 2026-11-18: dates only, read in UTC)." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+              $this dcat:startDate|dcat:endDate ?value .
+              FILTER(DATATYPE(?value) != xsd:date || !REGEX(STR(?value), "^-?[0-9]{4,}-[0-9]{2}-[0-9]{2}$"))
+            }
+        """ ;
+    ] .
+
+shp:Period-startDate
+    a sh:PropertyShape ;
+    sh:path dcat:startDate ;
+    sh:maxCount 1 ;
+    sh:message "A period has at most one dcat:startDate." .
+
+shp:Period-endDate
+    a sh:PropertyShape ;
+    sh:path dcat:endDate ;
+    sh:maxCount 1 ;
+    sh:message "A period has at most one dcat:endDate." .
+
+shp:Period-order
+    a sh:PropertyShape ;
+    sh:path dcat:startDate ;
+    sh:lessThanOrEquals dcat:endDate ;
+    sh:message "A period's dcat:startDate must not be after its dcat:endDate, and the two must compare." .
+
+# ---------------------------------------------------------------- configuration applicability (§4.1)
+
+shp:AppliesToShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf core:appliesTo ;
+    sh:property shp:AppliesTo-value .
+
+shp:AppliesTo-value
+    a sh:PropertyShape ;
+    sh:path core:appliesTo ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class core:ConfigurationApplicability ;
+    sh:message "A node has at most one core:appliesTo, a core:ConfigurationApplicability node." .
+
+shp:ConfigurationApplicabilityShape
+    a sh:NodeShape ;
+    sh:targetClass core:ConfigurationApplicability ;
+    sh:property shp:CA-configurationItem, shp:CA-revision, shp:CA-fromRevision .
+
+shp:CA-configurationItem
+    a sh:PropertyShape ;
+    sh:path core:configurationItem ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:message "A configuration applicability names exactly one configuration item, an IRI." .
+
+shp:CA-revision
+    a sh:PropertyShape ;
+    sh:path core:revision ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:message "core:revision is at most one string." .
+
+shp:CA-fromRevision
+    a sh:PropertyShape ;
+    sh:path core:fromRevision ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:message "core:fromRevision is at most one string." .
+
+shp:CA-oneRevisionKind
+    a sh:NodeShape ;
+    sh:targetClass core:ConfigurationApplicability ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "A configuration applicability has core:revision or core:fromRevision, not both." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """ SELECT $this WHERE { $this core:revision ?r ; core:fromRevision ?f } """ ;
+    ] .
+
+# ---------------------------------------------------------------- the producing company (§4.2)
+
+shp:ProducedBySubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf core:producedBy ;
+    sh:or ( [ sh:class core:ProductType ] [ sh:class core:ProductVariant ] [ sh:class core:Batch ] [ sh:class core:Item ] ) ;
+    sh:message "The subject of core:producedBy must be asserted as a product type, variant, batch or item." ;
+    sh:property shp:ProducedBy-value .
+
+shp:ProducedBy-value
+    a sh:PropertyShape ;
+    sh:path core:producedBy ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:BlankNodeOrIRI ;
+    sh:class prov:Organization ;
+    sh:message "core:producedBy names at most one company, a node asserted as prov:Organization." .
+
+shp:CompanyNamedOrIdentified
+    a sh:NodeShape ;
+    rdfs:comment "A company that produces a product (and, in env, one that declares or verifies a declaration) has a core:name, a sid:lei or a sid:gln: a node with none of them answers no question."@en ;
+    sh:targetObjectsOf core:producedBy ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "A company named by core:producedBy has no core:name, sid:lei or sid:gln." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """
+            SELECT $this WHERE {
+              FILTER NOT EXISTS { $this core:name ?n }
+              FILTER NOT EXISTS { $this sid:lei ?l }
+              FILTER NOT EXISTS { $this sid:gln ?g }
+            }
+        """ ;
+    ] .

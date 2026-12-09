@@ -1,0 +1,65 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://w3id.org/sifra/model/sec/0.2.0/label-data.schema.json",
+  "title": "SRSA label vocabulary data (OPA data file), module sec 0.2.0",
+  "description": "SPDX-License-Identifier: Apache-2.0. JSON mirror of shapes/sec.shapes.ttl for the label vocabulary as OPA data (Gate 0, Q12). Levels are totally ordered by rank (Q11). Not checkable in JSON Schema, and therefore tested in the policy packet: that every label's level and topic exist in this file, and that ranks are unique. Label-vocabulary data is never user-readable (R7).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["labelVocabularyVersion", "levels", "topics", "labels"],
+  "properties": {
+    "labelVocabularyVersion": {
+      "description": "The version of this label vocabulary; read requests carry it (srsa.read).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"
+    },
+    "levels": {
+      "description": "Level identifier -> level. A higher rank is more restrictive.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["rank"],
+        "properties": {
+          "rank": { "type": "integer", "minimum": 0 },
+          "prefLabel": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "topics": {
+      "description": "Topic identifier -> topic.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "prefLabel": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "labels": {
+      "description": "Label identifier (sec:labelId) -> label with exactly one level, owner and topic.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/labelId" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["level", "owner", "topic"],
+        "properties": {
+          "level": { "$ref": "#/$defs/id" },
+          "owner": { "$ref": "#/$defs/iri" },
+          "topic": { "$ref": "#/$defs/id" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$" },
+    "labelId": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$" },
+    "iri": { "type": "string", "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s<>\"{}|\\\\^`]+$" }
+  }
+}

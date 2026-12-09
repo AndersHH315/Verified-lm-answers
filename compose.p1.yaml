@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: Apache-2.0
+# Project 1 environment: Fuseki (TDB2, read-only) on 127.0.0.1:18500 and the course rules host on 127.0.0.1:18501.
+# Run it through scripts/p1-env.sh, which builds the images, loads and checks the data, and sets P1_DB_DIR.
+name: sifra-course-p1
+
+services:
+  fuseki:
+    image: sifra-course/fuseki:6.2.0
+    pull_policy: never
+    # Read-only: no --update, so the SPARQL update and graph-store write endpoints are not served.
+    command: ["--ping", "--tdb2", "--loc", "databases/DB2", "/ds"]
+    ports:
+      - "127.0.0.1:18500:3030"
+    volumes:
+      # Read-write: Fuseki 6.2.0 refuses to open TDB2 on a read-only mount ("Directory not writeable:
+      # databases/DB2", tried and confirmed). Read-only rests on the command line (no --update) and the
+      # admin routes' LocalhostOnly guard; scripts/p1-env.sh start probes both and checks the store.
+      - "${P1_DB_DIR:?set by scripts/p1-env.sh}:/fuseki/databases"
+    read_only: true
+    tmpfs:
+      - /tmp
+      - /fuseki/run:uid=1000,gid=1000
+      - /fuseki/logs:uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"
+
+  rules-host:
+    image: sifra-course/rules-host:0.1.0
+    pull_policy: never
+    ports:
+      - "127.0.0.1:18501:18501"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: "no"

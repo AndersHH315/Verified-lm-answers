@@ -1,0 +1,52 @@
+@prefix core: <https://w3id.org/sifra/model/core#>.
+@prefix sid:  <https://w3id.org/sifra/model/id#>.
+@prefix env:  <https://w3id.org/sifra/model/env#>.
+@prefix dst:  <https://example.org/vocab/demo-steel#>.
+@prefix unit: <http://qudt.org/vocab/unit/>.
+@prefix crs:  <https://example.org/course#>.
+
+# ---- course-trace: same intent and form as the SIFRA "trace" set; only the output namespace changes ----
+[c-trace-1: (?a sid:sameEntityAs ?b) -> (?b sid:sameEntityAs ?a)]
+[c-trace-2: (?a sid:sameEntityAs ?b), (?b sid:sameEntityAs ?c), notEqual(?a, ?c) -> (?a sid:sameEntityAs ?c)]
+[c-trace-3: (?d env:declaredFor ?x), (?x sid:sameEntityAs ?y) -> (?d env:declaredFor ?y)]
+[c-trace-4: (?d env:declaredFor ?p), (?b rdf:type core:Batch), (?b core:instanceOf ?p) -> (?d crs:declarationAppliesTo ?b)]
+[c-trace-5: (?i core:ofBatch ?b), (?d crs:declarationAppliesTo ?b) -> (?d crs:declarationAppliesTo ?i)]
+
+# ---- course-gwp-per-tonne: GWP-total, module A1-A3, kg CO2-eq per tonne of product ----
+# Declared unit kg: (v / a) x 1000.  Declared unit t: v / a.  Any other declared unit, a result unit
+# other than kg, another indicator or another module: no inference.
+[c-gwp-1: (?d env:declaredUnit ?q), (?q env:unit unit:KiloGM), (?q env:amount ?a),
+          (?d env:result ?r), (?r env:indicator env:indicator-GWP-total), (?r env:module env:module-A1-A3),
+          (?r env:unit unit:KiloGM), (?r env:amount ?v),
+          exactQuotient(?v, ?a, ?k), exactProduct(?k, '1000'^^xsd:decimal, ?t)
+          -> (?d crs:gwpTotalA1A3KgPerTonne ?t)]
+[c-gwp-2: (?d env:declaredUnit ?q), (?q env:unit unit:TONNE), (?q env:amount ?a),
+          (?d env:result ?r), (?r env:indicator env:indicator-GWP-total), (?r env:module env:module-A1-A3),
+          (?r env:unit unit:KiloGM), (?r env:amount ?v),
+          exactQuotient(?v, ?a, ?t)
+          -> (?d crs:gwpTotalA1A3KgPerTonne ?t)]
+
+# ---- course-recycled-threshold: parameter (crs:request crs:minRecycledContentPct ?min) ----
+[c-recycled-1: (?b dst:recycledContent ?q), (?q env:unit unit:PERCENT), (?q env:amount ?s),
+               (crs:request crs:minRecycledContentPct ?min), exactGe(?s, ?min)
+               -> (?b crs:meetsRecycledContentPct ?min)]
+
+# ---- course-low-carbon-candidate: parameters min recycled content and max GWP per tonne ----
+[c-lowcarbon-1: (?b rdf:type core:Batch), (?b core:instanceOf ?p),
+        (?b dst:recycledContent ?rq), (?rq env:unit unit:PERCENT), (?rq env:amount ?s),
+        (crs:request crs:minRecycledContentPct ?min), exactGe(?s, ?min),
+        (?d env:declaredFor ?p), (?d env:declaredUnit ?q), (?q env:unit unit:KiloGM), (?q env:amount ?a),
+        (?d env:result ?r), (?r env:indicator env:indicator-GWP-total), (?r env:module env:module-A1-A3),
+        (?r env:unit unit:KiloGM), (?r env:amount ?v),
+        exactQuotient(?v, ?a, ?k), exactProduct(?k, '1000'^^xsd:decimal, ?t),
+        (crs:request crs:maxGwpKgPerTonne ?max), exactLe(?t, ?max)
+        -> (?b crs:lowCarbonCandidate ?d)]
+[c-lowcarbon-2: (?b rdf:type core:Batch), (?b core:instanceOf ?p),
+        (?b dst:recycledContent ?rq), (?rq env:unit unit:PERCENT), (?rq env:amount ?s),
+        (crs:request crs:minRecycledContentPct ?min), exactGe(?s, ?min),
+        (?d env:declaredFor ?p), (?d env:declaredUnit ?q), (?q env:unit unit:TONNE), (?q env:amount ?a),
+        (?d env:result ?r), (?r env:indicator env:indicator-GWP-total), (?r env:module env:module-A1-A3),
+        (?r env:unit unit:KiloGM), (?r env:amount ?v),
+        exactQuotient(?v, ?a, ?t),
+        (crs:request crs:maxGwpKgPerTonne ?max), exactLe(?t, ?max)
+        -> (?b crs:lowCarbonCandidate ?d)]

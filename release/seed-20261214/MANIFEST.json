@@ -1,0 +1,29 @@
+{
+  "counts": {
+    "graphs": 1607,
+    "triples": 76847
+  },
+  "files": {
+    "dataset.trig": "3c744b9fe1c5a252d0323a52805c4c561b1094e4ebd65503f195ada4fb30962a",
+    "questions.jsonl": "0dc223976d6b73df7a5be212c6e60c1388e261e9fd2ce3ed22dbc02fb8cab573",
+    "truth.json": "fd6096c5e4863c55c22ebb7a283c139b723e380313383075ef31eef00a2a13d1",
+    "vocabulary/v0.2.0/env.shapes.ttl": "6e79ab14e6cbde67179624335ae0a1feafe46d0a64079fea1f6a0e2d132f6347",
+    "vocabulary/v0.2.0/env.ttl": "2350f5b30e8ad93a170e0b26ff0c82f9a26493d8bd5f0ca383cb3962233c6284",
+    "vocabulary/v0.3.0/LICENSE": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "vocabulary/v0.3.0/core.shapes.ttl": "09b17f5c63b94dd2bf48aab83c8013e690a02b4b3fa6bd5f78e8e576263b50b6",
+    "vocabulary/v0.3.0/core.ttl": "136e299a665b477e686fea3becbae05d44972215bec22585f16cd82459959801",
+    "vocabulary/v0.3.0/demo-steel.shapes.ttl": "2572db2e5023d60e2ff6d57ba707d2cfe1c4da7adfd2cee32a626b9de1846709",
+    "vocabulary/v0.3.0/demo-steel.ttl": "dcc20824f51db017d38fb5a8328bc8ebafde9c8f28b1deb44a1a0c2a58743b0d",
+    "vocabulary/v0.3.0/id.shapes.ttl": "2bb5a9cda2024065adc1aeb68fdacd290865cd78c02428d5c33ccaa8e61e8ff9",
+    "vocabulary/v0.3.0/id.ttl": "65ef71e2a4baa5a32a4056f84022c40ffa11cc5b188091fc52295461a11c7990",
+    "vocabulary/v0.3.0/namespaces.shapes.ttl": "755126cba22a44de440e4ce079855ceb0f204494618622e9f5c1e3df75c6125e",
+    "vocabulary/v0.3.0/prov.shapes.ttl": "e198e177e70b0684d4673bed012e1ce0ff8cf9620b0f48a806faec8f38bda528",
+    "vocabulary/v0.3.0/prov.ttl": "23ac6e5d76d03c5b57b1e7b3bb5ec4bdb180aec1108b3ac4f2dee0b095982f1a",
+    "vocabulary/v0.3.0/sec-label-data.schema.json": "8a04c6541dc8110d509cfb863da4665f0a84e76c2ebf8616f3a77c9f4273fda6"
+  },
+  "generator": "sifra-course-gen",
+  "heats": 300,
+  "note": "Reduced copy of the release manifest for this hand-out; the release id is the sha256 of the full manifest, given in RELEASE.txt.",
+  "seed": 20261214,
+  "version": "0.1.0"
+}

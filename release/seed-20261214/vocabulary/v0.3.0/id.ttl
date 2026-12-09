@@ -1,0 +1,114 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# SRSA model module `id`: identifier policy (GS1 Digital Link aligned).
+# Version 0.3.0, release candidate (not tagged); previous version 0.2.0 (tag v0.2.0). The namespace IRI is not yet registered (Gate 0, Q1).
+#
+# IRI policy (scope §1.2, Gate 0 Q6 option (b)):
+#   product type     https://{domain}/01/{gtin14}
+#   product variant  https://{domain}/01/{gtin14}/22/{cpv}
+#   batch            https://{domain}/01/{gtin14}[/22/{cpv}]/10/{lot}
+#   item             https://{domain}/01/{gtin14}/21/{serial}
+#   without a GTIN   {base}/id/{issuer}/{kind}/{local-id}
+# IRIs are never parsed by consumers: the keys are also stated with the sid: properties.
+#
+# DISCLOSURE WARNING (Q6 (b)): every key embedded in an IRI (GTIN, CPV, lot, serial,
+# issuer, local ID) is disclosed wherever that IRI appears, including as the object of
+# core:hasPart, core:instanceOf, core:ofBatch or sid:sameEntityAs in an assertion set
+# with a more open label. A connector that treats a key as confidential must not use
+# a key-bearing IRI in data it labels more openly. Opaque IRIs are revisited before
+# any non-synthetic data (Gate 0, Q6).
+
+@prefix sid:     <https://w3id.org/sifra/model/id#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://w3id.org/sifra/model/id>
+    a owl:Ontology ;
+    owl:versionIRI <https://w3id.org/sifra/model/id/0.3.0> ;
+    owl:priorVersion <https://w3id.org/sifra/model/id/0.2.0> ;
+    owl:versionInfo "0.3.0" ;
+    dcterms:title "SRSA model module: id (identifiers)"@en ;
+    dcterms:description "GS1 key properties stated as literals, non-GS1 identifiers, and the result of entity resolution. Aligned to the GS1 Web Vocabulary in ontology/align.ttl (Gate 0, Q5)."@en ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> .
+
+sid:gtin
+    a owl:DatatypeProperty ;
+    rdfs:label "GTIN"@en ;
+    rdfs:comment "The Global Trade Item Number (GS1 application identifier 01) of a product type or variant, as 14 digits with leading zeroes as filler and a valid check digit."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .
+
+sid:cpv
+    a owl:DatatypeProperty ;
+    rdfs:label "consumer product variant"@en ;
+    rdfs:comment "The consumer product variant (GS1 application identifier 22) that distinguishes a product variant within its GTIN."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .
+
+sid:lot
+    a owl:DatatypeProperty ;
+    rdfs:label "lot"@en ;
+    rdfs:comment "The batch or lot number (GS1 application identifier 10) of a batch, or of the batch an item belongs to."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .
+
+sid:serial
+    a owl:DatatypeProperty ;
+    rdfs:label "serial number"@en ;
+    rdfs:comment "The serial number (GS1 application identifier 21) of an item. GTIN plus serial identifies an item."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .
+
+sid:Identifier
+    a owl:Class ;
+    rdfs:label "identifier"@en ;
+    rdfs:comment "A non-GS1 identifier: exactly one scheme and one value."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .
+
+sid:identifier
+    a owl:ObjectProperty ;
+    rdfs:label "identifier"@en ;
+    rdfs:comment "Relates a product type, variant, batch or item to a non-GS1 identifier."@en ;
+    rdfs:range sid:Identifier ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .
+
+sid:scheme
+    a owl:ObjectProperty ;
+    rdfs:label "scheme"@en ;
+    rdfs:comment "The identifier scheme, as an IRI."@en ;
+    rdfs:domain sid:Identifier ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .
+
+sid:value
+    a owl:DatatypeProperty ;
+    rdfs:label "value"@en ;
+    rdfs:comment "The identifier value within its scheme, as a string."@en ;
+    rdfs:domain sid:Identifier ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .
+
+sid:sameEntityAs
+    a owl:ObjectProperty ;
+    rdfs:label "same entity as"@en ;
+    rdfs:comment "The result of entity resolution: the two IRIs denote the same product type, variant, batch or item. Asserted by a resolution service in its own assertion set. Deliberately not owl:sameAs and not declared symmetric: no reasoner merges the IRIs, and consumers query both directions (Gate 0, Q7)."@en ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .
+
+# ---------------------------------------------------------------- added in 0.3.0 (PACKET_P2-16; docs/MODEL_0.3.0_DESIGN.md §4.2)
+# Company identifiers, stated on a prov:Organization node in the payload. Disclosure: every
+# reader of the set sees them, and the same identifier in two sets joins them by company.
+
+sid:lei
+    a owl:DatatypeProperty ;
+    rdfs:label "LEI"@en ;
+    rdfs:comment "The Legal Entity Identifier of an organisation (ISO 17442): 20 characters, digits and upper-case letters. The check digits are not checked in 0.3.0. Added in 0.3.0."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .
+
+sid:gln
+    a owl:DatatypeProperty ;
+    rdfs:label "GLN"@en ;
+    rdfs:comment "The Global Location Number of an organisation as a party (GS1 application identifier 417): 13 digits with a valid check digit (GS1 General Specifications 26.0 §3.7.12, §7.9.1). Added in 0.3.0."@en ;
+    rdfs:range xsd:string ;
+    rdfs:isDefinedBy <https://w3id.org/sifra/model/id> .

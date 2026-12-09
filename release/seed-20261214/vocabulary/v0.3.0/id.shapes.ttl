@@ -1,0 +1,327 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# SRSA model modules 0.3.0 (release candidate): shapes for module `id` (identifiers).
+#
+# Key formats, from the GS1 General Specifications Release 26.0 (ratified Jan 2026), read
+# 2026-11-06 at https://ref.gs1.org/standards/genspecs/ [V] (see docs/REUSE.md for its terms):
+# - GTIN-14: 14 digits; check digit by §7.9.1 Table 7-8: weights 3,1,3,... from the left over
+#   the first 13 digits; check digit = nearest equal or higher multiple of ten minus the sum.
+# - CPV AI (22) §3.5.3, lot AI (10) §3.4.1, serial AI (21) §3.5.2: 1 to 20 characters from
+#   GS1 AI encodable character set 82 (Table 7-20).
+# Digital Link, from GS1 Digital Link URI Syntax 1.7.0 [V]: scheme http or https (either case),
+# zero or more custom path segments before the GS1 path, and the order 22 -> 10 -> 21. In a
+# Digital Link IRI a key value may be percent-encoded, so stated keys are compared with both
+# the raw value and ENCODE_FOR_URI(value).
+
+@prefix shp:  <https://w3id.org/sifra/model/shapes#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix core: <https://w3id.org/sifra/model/core#> .
+@prefix sid:  <https://w3id.org/sifra/model/id#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+
+# ---------------------------------------------------------------- GS1 keys
+
+shp:GtinShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:gtin ;
+    sh:property shp:Gtin-format .
+
+shp:Gtin-format
+    a sh:PropertyShape ;
+    sh:path sid:gtin ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[0-9]{14}$" ;
+    sh:message "sid:gtin is one 14-digit string." .
+
+shp:GtinSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:gtin ;
+    sh:or ( [ sh:class core:ProductType ] [ sh:class core:ProductVariant ] ) ;
+    sh:message "sid:gtin is stated on a product type or a product variant." .
+
+shp:GtinCheckDigit
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:gtin ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "GTIN {?value} has a wrong check digit." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+              $this sid:gtin ?value .
+              FILTER(REGEX(STR(?value), "^[0-9]{14}$"))
+              BIND(
+                3*xsd:integer(SUBSTR(?value,1,1))  + xsd:integer(SUBSTR(?value,2,1))  +
+                3*xsd:integer(SUBSTR(?value,3,1))  + xsd:integer(SUBSTR(?value,4,1))  +
+                3*xsd:integer(SUBSTR(?value,5,1))  + xsd:integer(SUBSTR(?value,6,1))  +
+                3*xsd:integer(SUBSTR(?value,7,1))  + xsd:integer(SUBSTR(?value,8,1))  +
+                3*xsd:integer(SUBSTR(?value,9,1))  + xsd:integer(SUBSTR(?value,10,1)) +
+                3*xsd:integer(SUBSTR(?value,11,1)) + xsd:integer(SUBSTR(?value,12,1)) +
+                3*xsd:integer(SUBSTR(?value,13,1)) AS ?sum)
+              BIND((10 - (?sum - 10*FLOOR(?sum/10))) AS ?c10)
+              BIND((?c10 - 10*FLOOR(?c10/10)) AS ?check)
+              FILTER(?check != xsd:integer(SUBSTR(?value,14,1)))
+            }
+        """ ;
+    ] .
+
+shp:CpvShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:cpv ;
+    sh:property shp:Cpv-format .
+
+shp:Cpv-format
+    a sh:PropertyShape ;
+    sh:path sid:cpv ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[-!\"%&'()*+,./0-9:;<=>?A-Z_a-z]{1,20}$" ;
+    sh:message "sid:cpv is one string of 1-20 characters from GS1 AI encodable character set 82." .
+
+shp:CpvSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:cpv ;
+    sh:or ( [ sh:class core:ProductVariant ] [ sh:class core:Batch ] [ sh:class core:Item ] ) ;
+    sh:message "sid:cpv is stated on a product variant, or on a batch or item of one." .
+
+shp:LotShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:lot ;
+    sh:property shp:Lot-format .
+
+shp:Lot-format
+    a sh:PropertyShape ;
+    sh:path sid:lot ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[-!\"%&'()*+,./0-9:;<=>?A-Z_a-z]{1,20}$" ;
+    sh:message "sid:lot is one string of 1-20 characters from GS1 AI encodable character set 82." .
+
+shp:LotSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:lot ;
+    sh:or ( [ sh:class core:Batch ] [ sh:class core:Item ] ) ;
+    sh:message "sid:lot is stated on a batch or an item." .
+
+shp:SerialShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:serial ;
+    sh:property shp:Serial-format .
+
+shp:Serial-format
+    a sh:PropertyShape ;
+    sh:path sid:serial ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[-!\"%&'()*+,./0-9:;<=>?A-Z_a-z]{1,20}$" ;
+    sh:message "sid:serial is one string of 1-20 characters from GS1 AI encodable character set 82." .
+
+shp:SerialSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:serial ;
+    sh:class core:Item ;
+    sh:message "sid:serial is stated on an item." .
+
+# ---------------------------------------------------------------- non-GS1 identifiers
+
+shp:IdentifierShape
+    a sh:NodeShape ;
+    sh:targetClass sid:Identifier ;
+    sh:closed true ;
+    sh:ignoredProperties ( rdf:type ) ;
+    sh:property shp:Identifier-scheme, shp:Identifier-value ;
+    sh:message "A sid:Identifier has only rdf:type, sid:scheme and sid:value." .
+
+shp:Identifier-scheme
+    a sh:PropertyShape ;
+    sh:path sid:scheme ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:message "A sid:Identifier has exactly one scheme IRI." .
+
+shp:Identifier-value
+    a sh:PropertyShape ;
+    sh:path sid:value ;
+    sh:minCount 1 ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+    sh:message "A sid:Identifier has exactly one non-empty string value." .
+
+shp:IdentifierObjectTyped
+    a sh:NodeShape ;
+    sh:targetObjectsOf sid:identifier ;
+    sh:class sid:Identifier ;
+    sh:message "The object of sid:identifier must be asserted as sid:Identifier." .
+
+# ---------------------------------------------------------------- entity resolution
+
+shp:SameEntityAsShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:sameEntityAs ;
+    sh:property shp:SameEntityAs-object .
+
+shp:SameEntityAs-object
+    a sh:PropertyShape ;
+    sh:path sid:sameEntityAs ;
+    sh:nodeKind sh:IRI ;
+    sh:message "sid:sameEntityAs links two IRIs." .
+
+shp:SameEntityAsSubjectIri
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:sameEntityAs ;
+    sh:nodeKind sh:IRI ;
+    sh:message "sid:sameEntityAs links two IRIs." .
+
+shp:SameEntityAsNotSelf
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:sameEntityAs ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "An IRI is trivially the same entity as itself; the statement is not allowed." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """ SELECT $this ?value WHERE { $this sid:sameEntityAs $this . BIND($this AS ?value) } """ ;
+    ] .
+
+# ---------------------------------------------------------------- Digital Link IRIs
+#
+# Notes added in 0.2.0 (audit P1-03 O5):
+# - Ambiguous parse with custom path segments. Digital Link URI Syntax 1.7.0 allows custom path
+#   segments before the primary key. So https://h/01/<G1>/10/01/<G2> also reads as the custom
+#   path /01/<G1>/10 followed by the product type /01/<G2>. The level patterns below anchor the
+#   last "/01/" that is followed by the path form of the node's level, and the key checks
+#   (shp:DigitalLinkKeys) take the key from that reading. Such IRIs are valid under the ABNF; a
+#   publisher should avoid custom path segments that look like GS1 keys.
+# - Scheme case. The standard's ABNF is "http" / "https" / "HTTP" / "HTTPS", and it states that
+#   its ABNF is as defined in RFC 5234 and updated by RFC 7405. Under RFC 5234 section 2.3 and
+#   RFC 7405 (no prefix means %i), quoted strings match case-insensitively, so mixed-case
+#   schemes such as "hTtPs" also conform. The patterns therefore keep the "i" flag; restricting
+#   to the two listed forms would reject conforming IRIs, and dropping detection for mixed case
+#   would skip the level and key checks (fail-open).
+
+shp:DigitalLinkLevel
+    a sh:NodeShape ;
+    rdfs:comment "A product node whose IRI is a GS1 Digital Link (http(s)://{host}[/{custom path}]/01/...) must use the path form of its level (scope §1.2; Digital Link URI Syntax 1.7.0)."@en ;
+    sh:targetClass core:ProductType, core:ProductVariant, core:Batch, core:Item ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Digital Link IRI {?value} does not have the path form of its level ({?level})." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """
+            SELECT $this ?value ?level WHERE {
+              $this a ?level .
+              VALUES (?level ?re) {
+                (core:ProductType    "^https?://[^/]+(/[^/]+)*/01/[0-9]{14}$")
+                (core:ProductVariant "^https?://[^/]+(/[^/]+)*/01/[0-9]{14}/22/[^/]+$")
+                (core:Batch          "^https?://[^/]+(/[^/]+)*/01/[0-9]{14}(/22/[^/]+)?/10/[^/]+$")
+                (core:Item           "^https?://[^/]+(/[^/]+)*/01/[0-9]{14}/21/[^/]+$")
+              }
+              FILTER(isIRI($this) && REGEX(STR($this), "^https?://[^/]+(/[^/]+)*/01/", "i"))
+              FILTER(!REGEX(STR($this), ?re, "i"))
+              BIND($this AS ?value)
+            }
+        """ ;
+    ] .
+
+shp:DigitalLinkKeys
+    a sh:NodeShape ;
+    rdfs:comment "Keys stated with sid: properties must equal the keys in the node's own Digital Link IRI (raw or percent-encoded)."@en ;
+    sh:targetClass core:ProductType, core:ProductVariant, core:Batch, core:Item ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Stated key {?value} differs from the key in the node's Digital Link IRI." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+              FILTER(isIRI($this) && REGEX(STR($this), "^https?://[^/]+(/[^/]+)*/01/[0-9]{14}", "i"))
+              {
+                $this sid:gtin ?value .
+                BIND(REPLACE(STR($this), "^.*/01/([0-9]{14}).*$", "$1") AS ?seg)
+              } UNION {
+                $this sid:cpv ?value .
+                FILTER(REGEX(STR($this), "/01/[0-9]{14}/22/[^/]+"))
+                BIND(REPLACE(STR($this), "^.*/01/[0-9]{14}/22/([^/]+).*$", "$1") AS ?seg)
+              } UNION {
+                $this sid:lot ?value .
+                FILTER(REGEX(STR($this), "/01/[0-9]{14}(/22/[^/]+)?/10/[^/]+"))
+                BIND(REPLACE(STR($this), "^.*/10/([^/]+)$", "$1") AS ?seg)
+              } UNION {
+                $this sid:serial ?value .
+                FILTER(REGEX(STR($this), "/01/[0-9]{14}/21/[^/]+"))
+                BIND(REPLACE(STR($this), "^.*/21/([^/]+)$", "$1") AS ?seg)
+              }
+              FILTER(STR(?value) != ?seg && ENCODE_FOR_URI(STR(?value)) != ?seg)
+            }
+        """ ;
+    ] .
+
+# ================================================================ added in 0.3.0 (PACKET_P2-16; docs/MODEL_0.3.0_DESIGN.md §4.2)
+# Company identifiers on a prov:Organization node.
+# - LEI: "a unique 20-character alphanumeric code" (GLEIF, read 2026-11-18); ISO 17442. Digits and
+#   upper-case letters only [I]; the check digits are not checked in 0.3.0 [U].
+# - GLN of a party, AI (417): 13 digits, N13 the check digit (GS1 General Specifications 26.0
+#   §3.7.12, read 2026-11-18). The check digit follows §7.9.1 Table 7-8, whose weights are aligned
+#   to the right: for 13 digits, N12 is weighted 3, N11 1, and so on, so from the left the weights
+#   over N1..N12 are 1,3,1,...,3; check digit = nearest equal or higher multiple of ten minus the sum.
+
+shp:OrganisationIdSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:lei, sid:gln ;
+    sh:class prov:Organization ;
+    sh:message "sid:lei and sid:gln are stated on a node asserted as prov:Organization." .
+
+shp:LeiShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:lei ;
+    sh:property shp:Lei-format .
+
+shp:Lei-format
+    a sh:PropertyShape ;
+    sh:path sid:lei ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[0-9A-Z]{20}$" ;
+    sh:message "sid:lei is one string of 20 digits and upper-case letters." .
+
+shp:GlnShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:gln ;
+    sh:property shp:Gln-format .
+
+shp:Gln-format
+    a sh:PropertyShape ;
+    sh:path sid:gln ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:pattern "^[0-9]{13}$" ;
+    sh:message "sid:gln is one 13-digit string." .
+
+shp:GlnCheckDigit
+    a sh:NodeShape ;
+    sh:targetSubjectsOf sid:gln ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "GLN {?value} has a wrong check digit." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """
+            SELECT $this ?value WHERE {
+              $this sid:gln ?value .
+              FILTER(REGEX(STR(?value), "^[0-9]{13}$"))
+              BIND(
+                xsd:integer(SUBSTR(?value,1,1))  + 3*xsd:integer(SUBSTR(?value,2,1))  +
+                xsd:integer(SUBSTR(?value,3,1))  + 3*xsd:integer(SUBSTR(?value,4,1))  +
+                xsd:integer(SUBSTR(?value,5,1))  + 3*xsd:integer(SUBSTR(?value,6,1))  +
+                xsd:integer(SUBSTR(?value,7,1))  + 3*xsd:integer(SUBSTR(?value,8,1))  +
+                xsd:integer(SUBSTR(?value,9,1))  + 3*xsd:integer(SUBSTR(?value,10,1)) +
+                xsd:integer(SUBSTR(?value,11,1)) + 3*xsd:integer(SUBSTR(?value,12,1)) AS ?sum)
+              BIND((10 - (?sum - 10*FLOOR(?sum/10))) AS ?c10)
+              BIND((?c10 - 10*FLOOR(?c10/10)) AS ?check)
+              FILTER(?check != xsd:integer(SUBSTR(?value,13,1)))
+            }
+        """ ;
+    ] .

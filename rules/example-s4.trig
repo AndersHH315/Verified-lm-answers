@@ -1,0 +1,86 @@
+# SPDX-License-Identifier: Apache-2.0
+# The small example of COURSE_RULES v03 §4 (identical to v02 §4 except the labels GR1/GR2 and DEC1-DEC3),
+# written in the shape of the generated data. Synthetic; the grade IRIs are the ones §4 gives, the other IRIs
+# are ours under example.org. Each named graph is one assertion set; heat H4 states 55.0 % in set A and
+# 49.0 % in set B (the planted conflict), and H5 states no recycled content.
+# Expected deductions with minRecycledContentPct 50 and maxGwpKgPerTonne 1800: COURSE_RULES §4 table.
+
+@prefix core: <https://w3id.org/sifra/model/core#> .
+@prefix env:  <https://w3id.org/sifra/model/env#> .
+@prefix dst:  <https://example.org/vocab/demo-steel#> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix ex:   <https://example.org/course-example/> .
+
+ex:set-grades {
+  <https://example.org/01/09900003000018> a core:ProductType .
+  <https://example.org/01/09900003000025> a core:ProductType .
+}
+
+ex:set-dec1 {
+  ex:DEC1 a env:Declaration ;
+      env:declaredFor <https://example.org/01/09900003000018> ;
+      env:declaredUnit _:dec1u ;
+      env:result _:dec1r .
+  _:dec1u a env:Quantity ; env:amount "1.0"^^xsd:decimal ; env:unit unit:TONNE .
+  _:dec1r a env:Result ; env:indicator env:indicator-GWP-total ; env:module env:module-A1-A3 ;
+      env:amount "1720.0"^^xsd:decimal ; env:unit unit:KiloGM .
+}
+
+ex:set-dec2 {
+  ex:DEC2 a env:Declaration ;
+      env:declaredFor <https://example.org/01/09900003000025> ;
+      env:declaredUnit _:dec2u ;
+      env:result _:dec2r .
+  _:dec2u a env:Quantity ; env:amount "1000"^^xsd:decimal ; env:unit unit:KiloGM .
+  _:dec2r a env:Result ; env:indicator env:indicator-GWP-total ; env:module env:module-A1-A3 ;
+      env:amount "1850.0"^^xsd:decimal ; env:unit unit:KiloGM .
+}
+
+ex:set-dec3 {
+  ex:DEC3 a env:Declaration ;
+      env:declaredFor <https://example.org/01/09900003000025> ;
+      env:declaredUnit _:dec3u ;
+      env:result _:dec3r .
+  _:dec3u a env:Quantity ; env:amount "1.0"^^xsd:decimal ; env:unit unit:TONNE .
+  _:dec3r a env:Result ; env:indicator env:indicator-GWP-fossil ; env:module env:module-A1 ;
+      env:amount "1500.0"^^xsd:decimal ; env:unit unit:KiloGM .
+}
+
+ex:set-h1 {
+  <https://example.org/01/09900003000018/10/H1> a core:Batch ;
+      core:instanceOf <https://example.org/01/09900003000018> ;
+      dst:recycledContent _:h1rc .
+  _:h1rc a env:Quantity ; env:amount "34.6"^^xsd:decimal ; env:unit unit:PERCENT .
+}
+
+ex:set-h2 {
+  <https://example.org/01/09900003000018/10/H2> a core:Batch ;
+      core:instanceOf <https://example.org/01/09900003000018> ;
+      dst:recycledContent _:h2rc .
+  _:h2rc a env:Quantity ; env:amount "72.0"^^xsd:decimal ; env:unit unit:PERCENT .
+}
+
+ex:set-h3 {
+  <https://example.org/01/09900003000025/10/H3> a core:Batch ;
+      core:instanceOf <https://example.org/01/09900003000025> ;
+      dst:recycledContent _:h3rc .
+  _:h3rc a env:Quantity ; env:amount "81.5"^^xsd:decimal ; env:unit unit:PERCENT .
+}
+
+ex:set-h4-a {
+  <https://example.org/01/09900003000025/10/H4> a core:Batch ;
+      core:instanceOf <https://example.org/01/09900003000025> ;
+      dst:recycledContent _:h4rca .
+  _:h4rca a env:Quantity ; env:amount "55.0"^^xsd:decimal ; env:unit unit:PERCENT .
+}
+
+ex:set-h4-b {
+  <https://example.org/01/09900003000025/10/H4> dst:recycledContent _:h4rcb .
+  _:h4rcb a env:Quantity ; env:amount "49.0"^^xsd:decimal ; env:unit unit:PERCENT .
+}
+
+ex:set-h5 {
+  <https://example.org/01/09900003000018/10/H5> a core:Batch ;
+      core:instanceOf <https://example.org/01/09900003000018> .
+}

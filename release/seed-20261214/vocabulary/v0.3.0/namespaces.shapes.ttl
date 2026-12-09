@@ -1,0 +1,203 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# SRSA model modules 0.3.0 (release candidate): shared prefix declarations and the closed-namespace rule (P5).
+# This file belongs to every shape bundle (see shapes/README.md).
+#
+# P5 (agreed at Gate 0): a term in a SIFRA module namespace (any IRI of the form
+# https://w3id.org/sifra/model/{module}#{name}) that the modules do not define is rejected,
+# even where the shapes are open. Foreign namespaces stay open (Q14).
+# Since 0.2.0 (audit P1-03 O2 q5) a profile's shape namespace, https://w3id.org/sifra/model/{profile}/shapes#,
+# is closed too: only the shape IRIs the profile's shapes file names are allowed. They occur in
+# the profile's vocabulary set (example 11).
+# The list below must equal the set of terms with rdfs:isDefinedBy in ontology/*.ttl
+# (excluding align.ttl) and in the domain profiles, profiles/*/*.ttl (excluding shapes): the
+# SRSA modules and the env profile 0.2.0, plus the named shapes of profiles/*/*.shapes.ttl in
+# their profile's shape namespace. The validation runner checks that equality.
+# Release 0.3.0 keeps env at its 0.2.0 bytes (PACKET_MODEL-030, D-044 Q5), so env 0.3.0's terms are
+# not listed: a set that uses env:declarant or env:verifier is rejected here.
+# A defined profile term passes this rule; the profile's own shapes validate it only if the set
+# declares the profile (shp:ProfileTermsDeclared makes that declaration mandatory).
+# Since 0.3.0 the list would also hold any built-in shape IRI that a profile's shapes refer to,
+# because it occurs in the profile's vocabulary set; env 0.2.0 refers to none.
+
+@prefix shp:     <https://w3id.org/sifra/model/shapes#> .
+@prefix sh:      <http://www.w3.org/ns/shacl#> .
+@prefix owl:     <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs:    <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:     <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+<https://w3id.org/sifra/model/shapes>
+    a owl:Ontology ;
+    owl:versionInfo "0.3.0" ;
+    dcterms:license <https://www.apache.org/licenses/LICENSE-2.0> .
+
+shp:Prefixes
+    sh:declare
+        [ sh:prefix "rdf" ;     sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] ,
+        [ sh:prefix "rdfs" ;    sh:namespace "http://www.w3.org/2000/01/rdf-schema#"^^xsd:anyURI ] ,
+        [ sh:prefix "owl" ;     sh:namespace "http://www.w3.org/2002/07/owl#"^^xsd:anyURI ] ,
+        [ sh:prefix "xsd" ;     sh:namespace "http://www.w3.org/2001/XMLSchema#"^^xsd:anyURI ] ,
+        [ sh:prefix "skos" ;    sh:namespace "http://www.w3.org/2004/02/skos/core#"^^xsd:anyURI ] ,
+        [ sh:prefix "prov" ;    sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
+        [ sh:prefix "dcterms" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
+        [ sh:prefix "dcat" ;    sh:namespace "http://www.w3.org/ns/dcat#"^^xsd:anyURI ] ,
+        [ sh:prefix "core" ;    sh:namespace "https://w3id.org/sifra/model/core#"^^xsd:anyURI ] ,
+        [ sh:prefix "sid" ;     sh:namespace "https://w3id.org/sifra/model/id#"^^xsd:anyURI ] ,
+        [ sh:prefix "sprov" ;   sh:namespace "https://w3id.org/sifra/model/prov#"^^xsd:anyURI ] ,
+        [ sh:prefix "sec" ;     sh:namespace "https://w3id.org/sifra/model/sec#"^^xsd:anyURI ] .
+
+# A graph-wide check. The target node is a fixed IRI that never occurs in data; the query
+# ignores it and reports every offending term as the value.
+shp:ClosedSifraNamespaces
+    a sh:NodeShape ;
+    rdfs:comment "P5: every term in a SIFRA module namespace must be defined by the modules."@en ;
+    sh:targetNode shp:DataGraph ;
+    sh:sparql [
+        a sh:SPARQLConstraint ;
+        sh:message "Term {?value} is in a SIFRA module namespace but is not defined by the model (P5)." ;
+        sh:prefixes shp:Prefixes ;
+        sh:select """
+            SELECT DISTINCT $this ?value WHERE {
+              { ?value ?p ?o } UNION { ?s ?value ?o } UNION { ?s ?p ?value }
+              UNION { ?s ?p ?lit . FILTER(isLiteral(?lit)) BIND(DATATYPE(?lit) AS ?value) }
+              FILTER(isIRI(?value) && REGEX(STR(?value), "^https://w3id[.]org/sifra/model/[^#/]+(/shapes)?#"))
+              FILTER(?value NOT IN (
+                <https://w3id.org/sifra/model/core#ProductType>,
+                <https://w3id.org/sifra/model/core#ProductVariant>,
+                <https://w3id.org/sifra/model/core#Batch>,
+                <https://w3id.org/sifra/model/core#Item>,
+                <https://w3id.org/sifra/model/core#variantOf>,
+                <https://w3id.org/sifra/model/core#instanceOf>,
+                <https://w3id.org/sifra/model/core#ofBatch>,
+                <https://w3id.org/sifra/model/core#hasPart>,
+                <https://w3id.org/sifra/model/core#name>,
+                <https://w3id.org/sifra/model/id#gtin>,
+                <https://w3id.org/sifra/model/id#cpv>,
+                <https://w3id.org/sifra/model/id#lot>,
+                <https://w3id.org/sifra/model/id#serial>,
+                <https://w3id.org/sifra/model/id#Identifier>,
+                <https://w3id.org/sifra/model/id#identifier>,
+                <https://w3id.org/sifra/model/id#scheme>,
+                <https://w3id.org/sifra/model/id#value>,
+                <https://w3id.org/sifra/model/id#sameEntityAs>,
+                <https://w3id.org/sifra/model/prov#AssertionSet>,
+                <https://w3id.org/sifra/model/prov#Ingestion>,
+                <https://w3id.org/sifra/model/prov#Connector>,
+                <https://w3id.org/sifra/model/prov#Gateway>,
+                <https://w3id.org/sifra/model/prov#SourceActivity>,
+                <https://w3id.org/sifra/model/prov#SetKind>,
+                <https://w3id.org/sifra/model/prov#VocabularyVersion>,
+                <https://w3id.org/sifra/model/prov#RuleSet>,
+                <https://w3id.org/sifra/model/prov#Declassification>,
+                <https://w3id.org/sifra/model/prov#Vocabulary>,
+                <https://w3id.org/sifra/model/prov#Bridge>,
+                <https://w3id.org/sifra/model/prov#Correspondence>,
+                <https://w3id.org/sifra/model/prov#Data>,
+                <https://w3id.org/sifra/model/prov#Derived>,
+                <https://w3id.org/sifra/model/prov#setKind>,
+                <https://w3id.org/sifra/model/prov#payloadHash>,
+                <https://w3id.org/sifra/model/prov#contentHash>,
+                <https://w3id.org/sifra/model/prov#declassification>,
+                <https://w3id.org/sifra/model/prov#ruleVersion>,
+                <https://w3id.org/sifra/model/prov#approver>,
+                <https://w3id.org/sifra/model/sec#Label>,
+                <https://w3id.org/sifra/model/sec#Level>,
+                <https://w3id.org/sifra/model/sec#level>,
+                <https://w3id.org/sifra/model/sec#owner>,
+                <https://w3id.org/sifra/model/sec#topic>,
+                <https://w3id.org/sifra/model/sec#rank>,
+                <https://w3id.org/sifra/model/sec#labelId>,
+                <https://w3id.org/sifra/model/sec#LevelScheme>,
+                <https://w3id.org/sifra/model/sec#TopicScheme>,
+                <https://w3id.org/sifra/model/env#Declaration>,
+                <https://w3id.org/sifra/model/env#Result>,
+                <https://w3id.org/sifra/model/env#Quantity>,
+                <https://w3id.org/sifra/model/env#declaredFor>,
+                <https://w3id.org/sifra/model/env#declaredUnit>,
+                <https://w3id.org/sifra/model/env#referenceStandard>,
+                <https://w3id.org/sifra/model/env#declarationId>,
+                <https://w3id.org/sifra/model/env#result>,
+                <https://w3id.org/sifra/model/env#indicator>,
+                <https://w3id.org/sifra/model/env#module>,
+                <https://w3id.org/sifra/model/env#amount>,
+                <https://w3id.org/sifra/model/env#unit>,
+                <https://w3id.org/sifra/model/env#quantityKind>,
+                <https://w3id.org/sifra/model/env#ModuleScheme>,
+                <https://w3id.org/sifra/model/env#IndicatorScheme>,
+                <https://w3id.org/sifra/model/env#StandardScheme>,
+                <https://w3id.org/sifra/model/env#module-A1>,
+                <https://w3id.org/sifra/model/env#module-A2>,
+                <https://w3id.org/sifra/model/env#module-A3>,
+                <https://w3id.org/sifra/model/env#module-A1-A3>,
+                <https://w3id.org/sifra/model/env#module-A4>,
+                <https://w3id.org/sifra/model/env#module-A5>,
+                <https://w3id.org/sifra/model/env#module-B1>,
+                <https://w3id.org/sifra/model/env#module-B2>,
+                <https://w3id.org/sifra/model/env#module-B3>,
+                <https://w3id.org/sifra/model/env#module-B4>,
+                <https://w3id.org/sifra/model/env#module-B5>,
+                <https://w3id.org/sifra/model/env#module-B6>,
+                <https://w3id.org/sifra/model/env#module-B7>,
+                <https://w3id.org/sifra/model/env#module-C1>,
+                <https://w3id.org/sifra/model/env#module-C2>,
+                <https://w3id.org/sifra/model/env#module-C3>,
+                <https://w3id.org/sifra/model/env#module-C4>,
+                <https://w3id.org/sifra/model/env#module-D>,
+                <https://w3id.org/sifra/model/env#indicator-GWP-total>,
+                <https://w3id.org/sifra/model/env#indicator-GWP-fossil>,
+                <https://w3id.org/sifra/model/env#indicator-GWP-biogenic>,
+                <https://w3id.org/sifra/model/env#indicator-GWP-luluc>,
+                <https://w3id.org/sifra/model/env#indicator-PENRT>,
+                <https://w3id.org/sifra/model/env#standard-EN15804-A1>,
+                <https://w3id.org/sifra/model/env#standard-EN15804-A2>,
+                <https://w3id.org/sifra/model/env/shapes#Decl-declarationId>,
+                <https://w3id.org/sifra/model/env/shapes#Decl-declaredFor>,
+                <https://w3id.org/sifra/model/env/shapes#Decl-declaredUnit>,
+                <https://w3id.org/sifra/model/env/shapes#Decl-referenceStandard>,
+                <https://w3id.org/sifra/model/env/shapes#Decl-result>,
+                <https://w3id.org/sifra/model/env/shapes#DeclarationShape>,
+                <https://w3id.org/sifra/model/env/shapes#DeclaredForSubjectTyped>,
+                <https://w3id.org/sifra/model/env/shapes#OneResultPerIndicatorModule>,
+                <https://w3id.org/sifra/model/env/shapes#Prefixes>,
+                <https://w3id.org/sifra/model/env/shapes#Qty-amount>,
+                <https://w3id.org/sifra/model/env/shapes#Qty-unit>,
+                <https://w3id.org/sifra/model/env/shapes#QuantityShape>,
+                <https://w3id.org/sifra/model/env/shapes#QudtUnit>,
+                <https://w3id.org/sifra/model/env/shapes#Res-amount>,
+                <https://w3id.org/sifra/model/env/shapes#Res-indicator>,
+                <https://w3id.org/sifra/model/env/shapes#Res-module>,
+                <https://w3id.org/sifra/model/env/shapes#Res-unit>,
+                <https://w3id.org/sifra/model/env/shapes#ResultOfOneDeclaration>,
+                <https://w3id.org/sifra/model/env/shapes#ResultShape>,
+                <https://w3id.org/sifra/model/env/shapes#UnitMatchesIndicator>,
+                <https://w3id.org/sifra/model/core#validity>,
+                <https://w3id.org/sifra/model/core#ConfigurationApplicability>,
+                <https://w3id.org/sifra/model/core#appliesTo>,
+                <https://w3id.org/sifra/model/core#configurationItem>,
+                <https://w3id.org/sifra/model/core#revision>,
+                <https://w3id.org/sifra/model/core#fromRevision>,
+                <https://w3id.org/sifra/model/core#producedBy>,
+                <https://w3id.org/sifra/model/id#lei>,
+                <https://w3id.org/sifra/model/id#gln>,
+                <https://w3id.org/sifra/model/prov#Proposal>,
+                <https://w3id.org/sifra/model/prov#Review>,
+                <https://w3id.org/sifra/model/prov#EvidenceCategoryScheme>,
+                <https://w3id.org/sifra/model/prov#category-source-stated>,
+                <https://w3id.org/sifra/model/prov#category-measured>,
+                <https://w3id.org/sifra/model/prov#category-rule-derived>,
+                <https://w3id.org/sifra/model/prov#category-expert-confirmed>,
+                <https://w3id.org/sifra/model/prov#category-agent-proposed>,
+                <https://w3id.org/sifra/model/prov#evidenceCategory>,
+                <https://w3id.org/sifra/model/prov#DecisionScheme>,
+                <https://w3id.org/sifra/model/prov#decision-accepted>,
+                <https://w3id.org/sifra/model/prov#decision-rejected>,
+                <https://w3id.org/sifra/model/prov#decision-disputed>,
+                <https://w3id.org/sifra/model/prov#reviewOf>,
+                <https://w3id.org/sifra/model/prov#decision>,
+                <https://w3id.org/sifra/model/prov#rationale>,
+                <https://w3id.org/sifra/model/prov#reviewer>
+              ))
+            }
+        """ ;
+    ] .

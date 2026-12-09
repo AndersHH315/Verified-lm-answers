@@ -1,0 +1,301 @@
+# SPDX-License-Identifier: Apache-2.0
+#
+# SYNTHETIC DEMONSTRATION: the shapes of the extension vocabulary demo-steel 0.1.0 (packet P2-07).
+# In a deployment they come from the extension's vocabulary set (example 16 holds this file and
+# demo-steel.ttl); the gateway applies them together with the public shapes and the shapes of
+# every other declared version (env 0.2.0 for env:Quantity), never alone.
+#
+# SHACL Core only (contract 2.0.x, VS-2: shacl-core.json, no sh:pattern), and every shape IRI is
+# in the set's own namespace (VS-3).
+#
+# Q-M1: a heat is a core:Batch, but a more restrictive set may name the batch IRI without
+# restating its type. So the heat shapes do not target core:Batch: they target the subjects of
+# the heat terms (sh:targetSubjectsOf), and the value shapes target the objects of the measured
+# terms (sh:targetObjectsOf). They apply whether or not the set types the batch.
+
+@prefix dst:  <https://example.org/vocab/demo-steel#> .
+@prefix env:  <https://w3id.org/sifra/model/env#> .
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix unit: <http://qudt.org/vocab/unit/> .
+
+# ---------------------------------------------------------------- heat (subjects of the heat terms)
+
+dst:HeatShape
+    a sh:NodeShape ;
+    sh:targetSubjectsOf dst:castDate, dst:productionLine, dst:furnaceTemperature, dst:tappingTemperature,
+        dst:scrapShare, dst:recycledContent, dst:carbonContent, dst:manganeseContent, dst:siliconContent,
+        dst:phosphorusContent, dst:sulfurContent, dst:tensileTest ;
+    sh:nodeKind sh:IRI ;
+    sh:message "A heat is named by an IRI (its batch's Digital Link IRI)." ;
+    sh:property dst:Heat-castDate, dst:Heat-productionLine, dst:Heat-furnaceTemperature, dst:Heat-tappingTemperature,
+        dst:Heat-scrapShare, dst:Heat-recycledContent, dst:Heat-carbonContent, dst:Heat-manganeseContent,
+        dst:Heat-siliconContent, dst:Heat-phosphorusContent, dst:Heat-sulfurContent, dst:Heat-tensileTest .
+
+dst:Heat-castDate
+    a sh:PropertyShape ;
+    sh:path dst:castDate ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:date ;
+    sh:message "A heat has at most one cast date, an xsd:date." .
+
+dst:Heat-productionLine
+    a sh:PropertyShape ;
+    sh:path dst:productionLine ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+    sh:message "A heat has at most one production line, a non-empty xsd:string." .
+
+dst:Heat-furnaceTemperature
+    a sh:PropertyShape ;
+    sh:path dst:furnaceTemperature ;
+    sh:maxCount 1 ;
+    sh:message "A heat has at most one furnace temperature." .
+
+dst:Heat-tappingTemperature
+    a sh:PropertyShape ;
+    sh:path dst:tappingTemperature ;
+    sh:maxCount 1 ;
+    sh:message "A heat has at most one tapping temperature." .
+
+dst:Heat-scrapShare
+    a sh:PropertyShape ;
+    sh:path dst:scrapShare ;
+    sh:maxCount 1 ;
+    sh:message "A heat has at most one scrap share." .
+
+dst:Heat-recycledContent
+    a sh:PropertyShape ;
+    sh:path dst:recycledContent ;
+    sh:maxCount 1 ;
+    sh:message "A heat has at most one recycled content." .
+
+dst:Heat-carbonContent
+    a sh:PropertyShape ;
+    sh:path dst:carbonContent ;
+    sh:maxCount 1 ;
+    sh:message "A heat has at most one carbon content." .
+
+dst:Heat-manganeseContent
+    a sh:PropertyShape ;
+    sh:path dst:manganeseContent ;
+    sh:maxCount 1 ;
+    sh:message "A heat has at most one manganese content." .
+
+dst:Heat-siliconContent
+    a sh:PropertyShape ;
+    sh:path dst:siliconContent ;
+    sh:maxCount 1 ;
+    sh:message "A heat has at most one silicon content." .
+
+dst:Heat-phosphorusContent
+    a sh:PropertyShape ;
+    sh:path dst:phosphorusContent ;
+    sh:maxCount 1 ;
+    sh:message "A heat has at most one phosphorus content." .
+
+dst:Heat-sulfurContent
+    a sh:PropertyShape ;
+    sh:path dst:sulfurContent ;
+    sh:maxCount 1 ;
+    sh:message "A heat has at most one sulfur content." .
+
+dst:Heat-tensileTest
+    a sh:PropertyShape ;
+    sh:path dst:tensileTest ;
+    sh:maxCount 1 ;
+    sh:class dst:TensileTest ;
+    sh:message "A heat has at most one tensile test, a dst:TensileTest." .
+
+# ---------------------------------------------------------------- measured values (objects of the measured terms)
+# env 0.2.0's own shapes check that each env:Quantity has exactly one decimal amount and one
+# QUDT unit. These shapes add the unit each term allows and the range of its amount, and they
+# require a unit themselves, so a missing unit is refused even before env's shapes run.
+
+dst:CelsiusValue
+    a sh:NodeShape ;
+    sh:targetObjectsOf dst:furnaceTemperature, dst:tappingTemperature, dst:testTemperature ;
+    sh:class env:Quantity ;
+    sh:message "A temperature is an env:Quantity." ;
+    sh:property dst:Celsius-unit .
+
+dst:Celsius-unit
+    a sh:PropertyShape ;
+    sh:path env:unit ;
+    sh:minCount 1 ;
+    sh:in ( unit:DEG_C ) ;
+    sh:message "A temperature has a unit, and it is unit:DEG_C." .
+
+dst:PercentValue
+    a sh:NodeShape ;
+    sh:targetObjectsOf dst:scrapShare, dst:recycledContent, dst:carbonContent, dst:manganeseContent,
+        dst:siliconContent, dst:phosphorusContent, dst:sulfurContent, dst:elongationAtBreak ;
+    sh:class env:Quantity ;
+    sh:message "A share, content or elongation is an env:Quantity." ;
+    sh:property dst:Percent-amount, dst:Percent-unit .
+
+dst:Percent-amount
+    a sh:PropertyShape ;
+    sh:path env:amount ;
+    sh:minInclusive 0 ;
+    sh:maxInclusive 100 ;
+    sh:message "A percentage amount lies between 0 and 100." .
+
+dst:Percent-unit
+    a sh:PropertyShape ;
+    sh:path env:unit ;
+    sh:minCount 1 ;
+    sh:in ( unit:PERCENT ) ;
+    sh:message "A share, content or elongation has a unit, and it is unit:PERCENT." .
+
+dst:StressValue
+    a sh:NodeShape ;
+    sh:targetObjectsOf dst:tensileStrength, dst:yieldStrength ;
+    sh:class env:Quantity ;
+    sh:message "A strength is an env:Quantity." ;
+    sh:property dst:Stress-amount, dst:Stress-unit .
+
+dst:Stress-amount
+    a sh:PropertyShape ;
+    sh:path env:amount ;
+    sh:minExclusive 0 ;
+    sh:message "A strength is above 0." .
+
+dst:Stress-unit
+    a sh:PropertyShape ;
+    sh:path env:unit ;
+    sh:minCount 1 ;
+    sh:in ( unit:MegaPA ) ;
+    sh:message "A strength has a unit, and it is unit:MegaPA." .
+
+dst:MassValue
+    a sh:NodeShape ;
+    sh:targetObjectsOf dst:ghgEmissions, dst:referenceMass ;
+    sh:class env:Quantity ;
+    sh:message "Emissions and a reference mass are env:Quantity values." ;
+    sh:property dst:Mass-amount, dst:Mass-unit .
+
+dst:Mass-amount
+    a sh:PropertyShape ;
+    sh:path env:amount ;
+    sh:minInclusive 0 ;
+    sh:message "A mass is not negative." .
+
+dst:Mass-unit
+    a sh:PropertyShape ;
+    sh:path env:unit ;
+    sh:minCount 1 ;
+    sh:in ( unit:TONNE unit:KiloGM ) ;
+    sh:message "A mass has a unit, and it is unit:TONNE or unit:KiloGM." .
+
+# ---------------------------------------------------------------- tensile test
+
+dst:TensileTestShape
+    a sh:NodeShape ;
+    sh:targetClass dst:TensileTest ;
+    sh:property dst:Test-tensileStrength, dst:Test-yieldStrength, dst:Test-elongationAtBreak,
+        dst:Test-testStandard, dst:Test-testTemperature .
+
+dst:Test-tensileStrength
+    a sh:PropertyShape ;
+    sh:path dst:tensileStrength ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A tensile test has exactly one tensile strength." .
+
+dst:Test-yieldStrength
+    a sh:PropertyShape ;
+    sh:path dst:yieldStrength ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A tensile test has exactly one yield strength." .
+
+dst:Test-elongationAtBreak
+    a sh:PropertyShape ;
+    sh:path dst:elongationAtBreak ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A tensile test has exactly one elongation at break." .
+
+dst:Test-testStandard
+    a sh:PropertyShape ;
+    sh:path dst:testStandard ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+    sh:message "A tensile test names exactly one test standard, a non-empty xsd:string." .
+
+dst:Test-testTemperature
+    a sh:PropertyShape ;
+    sh:path dst:testTemperature ;
+    sh:maxCount 1 ;
+    sh:message "A tensile test has at most one test temperature." .
+
+dst:TensileTestSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf dst:tensileStrength, dst:yieldStrength, dst:elongationAtBreak, dst:testStandard, dst:testTemperature ;
+    sh:class dst:TensileTest ;
+    sh:message "The subject of a tensile-test term must be asserted as dst:TensileTest (no reasoning)." .
+
+# ---------------------------------------------------------------- carbon footprint per heat
+
+dst:CarbonFootprintShape
+    a sh:NodeShape ;
+    sh:targetClass dst:CarbonFootprint ;
+    sh:property dst:Fp-footprintOf, dst:Fp-ghgEmissions, dst:Fp-referenceMass, dst:Fp-methodology,
+        dst:Fp-systemBoundary, dst:Fp-referenceYear, dst:Fp-verifier .
+
+dst:Fp-footprintOf
+    a sh:PropertyShape ;
+    sh:path dst:footprintOf ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:nodeKind sh:IRI ;
+    sh:message "A carbon footprint covers exactly one heat, named by an IRI (which may be typed in another set)." .
+
+dst:Fp-ghgEmissions
+    a sh:PropertyShape ;
+    sh:path dst:ghgEmissions ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A carbon footprint has exactly one emissions value." .
+
+dst:Fp-referenceMass
+    a sh:PropertyShape ;
+    sh:path dst:referenceMass ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A carbon footprint has exactly one reference mass." .
+
+dst:Fp-methodology
+    a sh:PropertyShape ;
+    sh:path dst:methodology ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+    sh:message "A carbon footprint names exactly one methodology, a non-empty xsd:string." .
+
+dst:Fp-systemBoundary
+    a sh:PropertyShape ;
+    sh:path dst:systemBoundary ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:in ( dst:boundary-cradle-to-gate dst:boundary-gate-to-gate ) ;
+    sh:message "A carbon footprint has exactly one system boundary of dst:SystemBoundaryScheme." .
+
+dst:Fp-referenceYear
+    a sh:PropertyShape ;
+    sh:path dst:referenceYear ;
+    sh:minCount 1 ; sh:maxCount 1 ;
+    sh:datatype xsd:gYear ;
+    sh:message "A carbon footprint has exactly one reference year, an xsd:gYear." .
+
+dst:Fp-verifier
+    a sh:PropertyShape ;
+    sh:path dst:verifier ;
+    sh:maxCount 1 ;
+    sh:datatype xsd:string ;
+    sh:minLength 1 ;
+    sh:message "A carbon footprint names at most one verifier, a non-empty xsd:string." .
+
+dst:CarbonFootprintSubjectTyped
+    a sh:NodeShape ;
+    sh:targetSubjectsOf dst:footprintOf, dst:ghgEmissions, dst:referenceMass, dst:methodology,
+        dst:systemBoundary, dst:referenceYear, dst:verifier ;
+    sh:class dst:CarbonFootprint ;
+    sh:message "The subject of a footprint term must be asserted as dst:CarbonFootprint (no reasoning)." .
