@@ -29,11 +29,17 @@ if [ -e "$OUT" ]; then
     exit 1
 fi
 mkdir -p "$OUT/download" "$OUT/context"
-# A throw-away keyring under out/, used only to check the signatures.
-GNUPGHOME="$OUT/gnupg"
-mkdir -m 700 "$GNUPGHOME"
+# A throw-away keyring, used only to check the signatures. It lives in a short temporary folder (mode 700,
+# removed on exit), not under out/: gpg-agent puts its socket in the keyring folder, and a socket path longer
+# than the system allows (about 108 bytes) stops gpg-agent, so a clone in a long path would fail here.
+GNUPGHOME="$(mktemp -d -t fetch-fuseki-gpg.XXXXXX)"
 export GNUPGHOME
 trap 'gpgconf --kill all >/dev/null 2>&1 || true; rm -rf "$GNUPGHOME"' EXIT
+chmod 700 "$GNUPGHOME"
+if [ "${#GNUPGHOME}" -gt 80 ]; then
+    echo "fetch-fuseki: the temporary keyring path $GNUPGHOME is too long for gpg-agent's socket; set TMPDIR to a short folder, such as /tmp, and run again" >&2
+    exit 1
+fi
 
 fetch() { # URL FILE
     if ! curl -sS --fail --proto =https --tlsv1.2 --max-redirs 0 -o "$2" "$1"; then
@@ -53,16 +59,21 @@ check_sha256() { # FILE SHA256
 
 check_sig() { # FILE
     local status
-    status="$(gpg --batch --status-fd 1 --verify "$1.asc" "$1" 2>/dev/null || true)"
+    status="$(gpg --batch --status-fd 1 --verify "$1.asc" "$1" 2>"$GNUPGHOME/verify.err" || true)"
     if ! grep -q "^\[GNUPG:\] VALIDSIG $SIGNER " <<<"$status"; then
-        echo "fetch-fuseki: no good signature by $SIGNER on $1" >&2
+        echo "fetch-fuseki: no good signature by $SIGNER on $1; gpg said:" >&2
+        cat "$GNUPGHOME/verify.err" >&2
         exit 1
     fi
 }
 
 cd "$OUT/download"
 fetch "$KEYS_URL" KEYS
-gpg --batch --quiet --import KEYS 2>/dev/null
+if ! err="$(gpg --batch --quiet --import KEYS 2>&1)"; then
+    echo "fetch-fuseki: gpg could not import Apache Jena's KEYS (a temporary keyring in $GNUPGHOME); gpg said:" >&2
+    echo "$err" >&2
+    exit 1
+fi
 fprs="$(gpg --batch --with-colons --fingerprint "$SIGNER" 2>/dev/null || true)"   # checked below; no grep -q in a pipe
 if ! grep -q "^fpr:::::::::$SIGNER:" <<<"$fprs"; then
     echo "fetch-fuseki: the signing key $SIGNER is not in Apache Jena's KEYS" >&2
